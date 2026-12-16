@@ -1,0 +1,47 @@
+name: Post release to Discord
+
+# Posts each published release in the Ryven server's #releases channel.
+# Needs the repo secret DISCORD_RELEASES_WEBHOOK (a webhook URL for that channel).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to post (e.g. v0.1.1)
+        required: true
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "::error::DISCORD_RELEASES_WEBHOOK secret is not set"
+            exit 1
+          fi
+
+          release=$(gh release view "$TAG" --repo "$REPO" --json name,body,url,assets)
+
+          # Discord caps embed descriptions at 4096 characters
+          payload=$(echo "$release" | jq '
+            (.assets | map(select(.name | endswith(".exe"))) | first) as $exe
+            | {
+                username: "Ryven Releases",
+                content: "A new version of Ryven is out.",
+                embeds: [{
+                  title: .name,
+                  url: .url,
+                  color: 9133302,
+                  description: (if (.body | length) > 3900 then .body[0:3900] + "\n\n[Read the full notes](" + .url + ")" else .body end),
+                  fields: (if $exe then [{ name: "Download", value: "[" + $exe.name + "](" + $exe.url + ")" }] else [] end)
+                }]
+              }')
+
+          curl -sf -H "Content-Type: application/json" -d "$payload" "$WEBHOOK"

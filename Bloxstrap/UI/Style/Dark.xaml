@@ -1,0 +1,20 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="NewTextEditorBackground" Color="#2D2D2D" />
+    <SolidColorBrush x:Key="NewTextEditorForeground" Color="White" />
+    <SolidColorBrush x:Key="NewTextEditorLink" Color="#3A9CEA" />
+    <!-- Ryven brand surfaces -->
+    <SolidColorBrush x:Key="RyvenWindowBackgroundBrush" Color="#0F0C15" />
+    <!-- overrides WPF UI's stock #202020 so every window without Mica gets the Ryven background -->
+    <Color x:Key="ApplicationBackgroundColor">#0F0C15</Color>
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#0F0C15" />
+    <LinearGradientBrush x:Key="RyvenSidebarBrush" StartPoint="0,0" EndPoint="0.4,1">
+        <GradientStop Offset="0" Color="#2A1350" />
+        <GradientStop Offset="0.55" Color="#160F22" />
+        <GradientStop Offset="1" Color="#110D18" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="RyvenFooterBrush" Color="#130F1A" />
+    <SolidColorBrush x:Key="RyvenDividerBrush" Color="#2A2135" />
+    <SolidColorBrush x:Key="RyvenChipBrush" Color="#1C1527" />
+    <SolidColorBrush x:Key="RyvenChipBorderBrush" Color="#34264A" />
+    <BitmapImage x:Key="RyvenWordmark" UriSource="pack://application:,,,/Resources/WordmarkDark.png" />
+</ResourceDictionary>

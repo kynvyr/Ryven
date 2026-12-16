@@ -1,0 +1,99 @@
+<ui:UiPage x:Class="Bloxstrap.UI.Elements.Settings.Pages.GraphicsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:Bloxstrap.UI.Elements.Controls"
+      xmlns:dmodels="clr-namespace:Bloxstrap.UI.ViewModels.Settings"
+      mc:Ignorable="d"
+      d:DataContext="{d:DesignInstance dmodels:GraphicsViewModel, IsDesignTimeCreatable=False}"
+      d:DesignHeight="800" d:DesignWidth="800"
+      Title="GraphicsPage"
+      Scrollable="True">
+    <StackPanel Margin="0,0,14,14">
+        <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Text="One-click graphics profiles. They only use settings Roblox officially allows, so they're safe to use. Changes apply the next time Roblox launches." />
+
+        <Border Margin="0,12,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource RyvenChipBrush}" Visibility="{Binding FastFlagsDisabledVisibility, Mode=OneTime}">
+            <TextBlock TextWrapping="Wrap" FontSize="13" Text="Fast Flag management is turned off on the Engine Settings page, so these profiles won't have any effect until you turn it back on." />
+        </Border>
+
+        <StackPanel Margin="0,20,0,10" Orientation="Horizontal">
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Profiles" />
+            <TextBlock Margin="12,0,0,2" VerticalAlignment="Bottom" FontSize="13" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}">
+                <Run Text="Active:" />
+                <Run Text="{Binding ActiveProfileText, Mode=OneWay}" FontWeight="SemiBold" />
+            </TextBlock>
+        </StackPanel>
+
+        <ItemsControl ItemsSource="{Binding Profiles}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Margin="0,0,10,10" Padding="0" Command="{Binding ApplyCommand}" Cursor="Hand" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="Transparent" BorderThickness="0">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                            </ControlTemplate>
+                        </Button.Template>
+                        <Border Padding="14" CornerRadius="10" Background="{DynamicResource RyvenChipBrush}" BorderThickness="2">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource RyvenChipBorderBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentBrush}" />
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource RyvenChipBorderBrush}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0" Margin="0,2,12,0" VerticalAlignment="Top" FontSize="24" Symbol="{Binding Icon}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" />
+                                    <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Text="{Binding Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Margin="0,20,0,4" FontSize="20" FontWeight="SemiBold" Text="Fine-tune" />
+
+        <controls:OptionControl Header="Graphics quality" Description="Locks Roblox's graphics quality instead of letting it change on its own. 0 means automatic.">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Margin="0,0,12,0" MinWidth="100" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding QualityLevelText}" />
+                <Slider Width="200" Minimum="0" Maximum="21" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding QualityLevel, Mode=TwoWay}" />
+            </StackPanel>
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Frame rate limit" Description="The most frames per second Roblox will run at. Higher is smoother if your PC and monitor can keep up. No limit runs at your monitor's top refresh rate, the most Roblox allows. Ryven applies this every time Roblox opens and closes, so it overrides the in-game Maximum Frame Rate option.">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Margin="0,0,12,0" MinWidth="100" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding FramerateText}" />
+                <Slider Width="200" Minimum="0" Maximum="{Binding FramerateMaxStep, Mode=OneTime}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding FramerateStep, Mode=TwoWay}" />
+            </StackPanel>
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Graphics API" Description="Which renderer Roblox uses. Try Vulkan or OpenGL if you get crashes or stutters; Automatic is best for most PCs.">
+            <ComboBox Width="200" ItemsSource="{Binding GraphicsApis, Mode=OneTime}" SelectedItem="{Binding SelectedGraphicsApi, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Gray sky" Description="Replaces the skybox with a plain gray sky. Less distracting, and can help on slow PCs.">
+            <ui:ToggleSwitch IsChecked="{Binding GraySky, Mode=TwoWay}" />
+        </controls:OptionControl>
+    </StackPanel>
+</ui:UiPage>

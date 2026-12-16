@@ -1,0 +1,578 @@
+{
+  "version": 1,
+  "fonts": [
+    {
+      "id": "cherrybombone",
+      "name": "Cherry Bomb One",
+      "author": "The Cherry Bomb Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/cherrybombone/CherryBombOne-Regular.ttf",
+      "preview": "fonts/cherrybombone/preview.png"
+    },
+    {
+      "id": "sniglet",
+      "name": "Sniglet",
+      "author": "Haley Fiege, Brenda Gallo, Pablo Impallari",
+      "license": "OFL-1.1",
+      "file": "fonts/sniglet/Sniglet-ExtraBold.ttf",
+      "preview": "fonts/sniglet/preview.png"
+    },
+    {
+      "id": "chewy",
+      "name": "Chewy",
+      "author": "Sideshow",
+      "license": "Apache-2.0",
+      "file": "fonts/chewy/Chewy-Regular.ttf",
+      "preview": "fonts/chewy/preview.png"
+    },
+    {
+      "id": "lilitaone",
+      "name": "Lilita One",
+      "author": "Juan Montoreano",
+      "license": "OFL-1.1",
+      "file": "fonts/lilitaone/LilitaOne-Regular.ttf",
+      "preview": "fonts/lilitaone/preview.png"
+    },
+    {
+      "id": "fuzzybubbles",
+      "name": "Fuzzy Bubbles",
+      "author": "The Fuzzy Bubbles Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/fuzzybubbles/FuzzyBubbles-Bold.ttf",
+      "preview": "fonts/fuzzybubbles/preview.png"
+    },
+    {
+      "id": "varelaround",
+      "name": "Varela Round",
+      "author": "The Varela Round Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/varelaround/VarelaRound-Regular.ttf",
+      "preview": "fonts/varelaround/preview.png"
+    },
+    {
+      "id": "itim",
+      "name": "Itim",
+      "author": "Cadson Demak",
+      "license": "OFL-1.1",
+      "file": "fonts/itim/Itim-Regular.ttf",
+      "preview": "fonts/itim/preview.png"
+    },
+    {
+      "id": "delius",
+      "name": "Delius",
+      "author": "Natalia Raices",
+      "license": "OFL-1.1",
+      "file": "fonts/delius/Delius-Regular.ttf",
+      "preview": "fonts/delius/preview.png"
+    },
+    {
+      "id": "patrickhand",
+      "name": "Patrick Hand",
+      "author": "Patrick Wagesreiter",
+      "license": "OFL-1.1",
+      "file": "fonts/patrickhand/PatrickHand-Regular.ttf",
+      "preview": "fonts/patrickhand/preview.png"
+    },
+    {
+      "id": "poppins",
+      "name": "Poppins",
+      "author": "The Poppins Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/poppins/Poppins-SemiBold.ttf",
+      "preview": "fonts/poppins/preview.png"
+    },
+    {
+      "id": "bangers",
+      "name": "Bangers",
+      "author": "The Bangers Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/bangers/Bangers-Regular.ttf",
+      "preview": "fonts/bangers/preview.png"
+    },
+    {
+      "id": "pressstart2p",
+      "name": "Press Start 2P",
+      "author": "The Press Start 2P Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/pressstart2p/PressStart2P-Regular.ttf",
+      "preview": "fonts/pressstart2p/preview.png"
+    },
+    {
+      "id": "vt323",
+      "name": "VT323",
+      "author": "The VT323 Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/vt323/VT323-Regular.ttf",
+      "preview": "fonts/vt323/preview.png"
+    },
+    {
+      "id": "bebasneue",
+      "name": "Bebas Neue",
+      "author": "Dharma Type",
+      "license": "OFL-1.1",
+      "file": "fonts/bebasneue/BebasNeue-Regular.ttf",
+      "preview": "fonts/bebasneue/preview.png"
+    },
+    {
+      "id": "comicneue",
+      "name": "Comic Neue",
+      "author": "The Comic Neue Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/comicneue/ComicNeue-Bold.ttf",
+      "preview": "fonts/comicneue/preview.png"
+    },
+    {
+      "id": "russoone",
+      "name": "Russo One",
+      "author": "Jovanny Lemonad",
+      "license": "OFL-1.1",
+      "file": "fonts/russoone/RussoOne-Regular.ttf",
+      "preview": "fonts/russoone/preview.png"
+    },
+    {
+      "id": "righteous",
+      "name": "Righteous",
+      "author": "Astigmatic",
+      "license": "OFL-1.1",
+      "file": "fonts/righteous/Righteous-Regular.ttf",
+      "preview": "fonts/righteous/preview.png"
+    },
+    {
+      "id": "audiowide",
+      "name": "Audiowide",
+      "author": "Astigmatic",
+      "license": "OFL-1.1",
+      "file": "fonts/audiowide/Audiowide-Regular.ttf",
+      "preview": "fonts/audiowide/preview.png"
+    },
+    {
+      "id": "silkscreen",
+      "name": "Silkscreen",
+      "author": "The Silkscreen Project Authors",
+      "license": "OFL-1.1",
+      "file": "fonts/silkscreen/Silkscreen-Regular.ttf",
+      "preview": "fonts/silkscreen/preview.png"
+    }
+  ],
+  "cursors": [
+    {
+      "id": "ryven",
+      "name": "Ryven Purple",
+      "author": "Soax Labs",
+      "preview": "cursors/ryven/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/ryven/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/ryven/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "classic-white",
+      "name": "Classic White",
+      "author": "Soax Labs",
+      "preview": "cursors/classic-white/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/classic-white/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/classic-white/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "midnight",
+      "name": "Midnight",
+      "author": "Soax Labs",
+      "preview": "cursors/midnight/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/midnight/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/midnight/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "neon",
+      "name": "Neon Green",
+      "author": "Soax Labs",
+      "preview": "cursors/neon/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/neon/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/neon/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "sakura",
+      "name": "Sakura",
+      "author": "Soax Labs",
+      "preview": "cursors/sakura/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/sakura/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/sakura/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "rainbow",
+      "name": "Rainbow",
+      "author": "Soax Labs",
+      "preview": "cursors/rainbow/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/rainbow/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/rainbow/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "bubblegum",
+      "name": "Bubblegum",
+      "author": "Soax Labs",
+      "preview": "cursors/bubblegum/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/bubblegum/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/bubblegum/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "lavender",
+      "name": "Lavender",
+      "author": "Soax Labs",
+      "preview": "cursors/lavender/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/lavender/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/lavender/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "mint",
+      "name": "Mint",
+      "author": "Soax Labs",
+      "preview": "cursors/mint/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/mint/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/mint/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "sky",
+      "name": "Sky",
+      "author": "Soax Labs",
+      "preview": "cursors/sky/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/sky/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/sky/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "love-arrow",
+      "name": "Love Arrow",
+      "author": "Soax Labs",
+      "preview": "cursors/love-arrow/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/love-arrow/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/love-arrow/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean",
+      "author": "Soax Labs",
+      "preview": "cursors/ocean/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/ocean/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/ocean/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "author": "Soax Labs",
+      "preview": "cursors/sunset/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/sunset/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/sunset/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "author": "Soax Labs",
+      "preview": "cursors/gold/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/gold/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/gold/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "crimson",
+      "name": "Crimson",
+      "author": "Soax Labs",
+      "preview": "cursors/crimson/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/crimson/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/crimson/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "heart",
+      "name": "Heart",
+      "author": "Soax Labs",
+      "preview": "cursors/heart/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/heart/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/heart/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "star",
+      "name": "Star",
+      "author": "Soax Labs",
+      "preview": "cursors/star/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/star/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/star/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "kitty",
+      "name": "Kitty",
+      "author": "Soax Labs",
+      "preview": "cursors/kitty/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/kitty/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/kitty/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "black-cat",
+      "name": "Black Cat",
+      "author": "Soax Labs",
+      "preview": "cursors/black-cat/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/black-cat/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/black-cat/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "paw",
+      "name": "Paw",
+      "author": "Soax Labs",
+      "preview": "cursors/paw/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/paw/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/paw/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "dot",
+      "name": "Dot",
+      "author": "Soax Labs",
+      "preview": "cursors/dot/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/dot/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/dot/ArrowFarCursor.png"
+      }
+    },
+    {
+      "id": "crosshair",
+      "name": "Crosshair",
+      "author": "Soax Labs",
+      "preview": "cursors/crosshair/preview.png",
+      "files": {
+        "ArrowCursor.png": "cursors/crosshair/ArrowCursor.png",
+        "ArrowFarCursor.png": "cursors/crosshair/ArrowFarCursor.png"
+      }
+    }
+  ],
+  "shiftlock": [
+    {
+      "id": "classic",
+      "name": "Classic Ring",
+      "author": "Soax Labs",
+      "preview": "shiftlock/classic/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/classic/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "ryven",
+      "name": "Ryven Purple",
+      "author": "Soax Labs",
+      "preview": "shiftlock/ryven/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/ryven/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "dot",
+      "name": "Dot",
+      "author": "Soax Labs",
+      "preview": "shiftlock/dot/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/dot/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "crosshair",
+      "name": "Crosshair",
+      "author": "Soax Labs",
+      "preview": "shiftlock/crosshair/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/crosshair/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "neon",
+      "name": "Neon Cross",
+      "author": "Soax Labs",
+      "preview": "shiftlock/neon/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/neon/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "heart",
+      "name": "Heart",
+      "author": "Soax Labs",
+      "preview": "shiftlock/heart/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/heart/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "star",
+      "name": "Star",
+      "author": "Soax Labs",
+      "preview": "shiftlock/star/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/star/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "kitty",
+      "name": "Kitty",
+      "author": "Soax Labs",
+      "preview": "shiftlock/kitty/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/kitty/MouseLockedCursor.png"
+      }
+    },
+    {
+      "id": "paw",
+      "name": "Paw",
+      "author": "Soax Labs",
+      "preview": "shiftlock/paw/preview.png",
+      "files": {
+        "MouseLockedCursor.png": "shiftlock/paw/MouseLockedCursor.png"
+      }
+    }
+  ],
+  "themes": [
+    {
+      "id": "midnight",
+      "name": "Midnight Blue",
+      "author": "Soax Labs",
+      "preview": "themes/midnight/preview.png",
+      "colors": {
+        "accent": "#2F6BFF",
+        "accentLight": "#5A8BFF",
+        "accentText": "#A9C3FF",
+        "background": "#0B0E16",
+        "sidebarTop": "#13235A",
+        "sidebarMid": "#0F1424",
+        "sidebarBottom": "#0C1019",
+        "footer": "#0F1320",
+        "divider": "#1F2840",
+        "chip": "#141B2C",
+        "chipBorder": "#26324F"
+      }
+    },
+    {
+      "id": "crimson",
+      "name": "Crimson",
+      "author": "Soax Labs",
+      "preview": "themes/crimson/preview.png",
+      "colors": {
+        "accent": "#E0233C",
+        "accentLight": "#F0506A",
+        "accentText": "#FFA3B0",
+        "background": "#140A0C",
+        "sidebarTop": "#4A0F1A",
+        "sidebarMid": "#1E0E12",
+        "sidebarBottom": "#160B0E",
+        "footer": "#1A0E11",
+        "divider": "#36191F",
+        "chip": "#22121A",
+        "chipBorder": "#40202A"
+      }
+    },
+    {
+      "id": "emerald",
+      "name": "Emerald",
+      "author": "Soax Labs",
+      "preview": "themes/emerald/preview.png",
+      "colors": {
+        "accent": "#16A766",
+        "accentLight": "#3CC985",
+        "accentText": "#8FE8BE",
+        "background": "#08120D",
+        "sidebarTop": "#0D3B26",
+        "sidebarMid": "#0E1A14",
+        "sidebarBottom": "#0A140F",
+        "footer": "#0D1712",
+        "divider": "#1A2E24",
+        "chip": "#11211A",
+        "chipBorder": "#1F3B2D"
+      }
+    },
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "author": "Soax Labs",
+      "preview": "themes/sunset/preview.png",
+      "colors": {
+        "accent": "#F26B1D",
+        "accentLight": "#FF8C47",
+        "accentText": "#FFC29A",
+        "background": "#140D08",
+        "sidebarTop": "#4D2210",
+        "sidebarMid": "#1F140D",
+        "sidebarBottom": "#170F0A",
+        "footer": "#1A120C",
+        "divider": "#34241A",
+        "chip": "#221811",
+        "chipBorder": "#40291B"
+      }
+    },
+    {
+      "id": "rose",
+      "name": "Rose",
+      "author": "Soax Labs",
+      "preview": "themes/rose/preview.png",
+      "colors": {
+        "accent": "#E5398D",
+        "accentLight": "#F062A8",
+        "accentText": "#FFB0D5",
+        "background": "#140A10",
+        "sidebarTop": "#4A1032",
+        "sidebarMid": "#1E0E18",
+        "sidebarBottom": "#160B12",
+        "footer": "#1A0E15",
+        "divider": "#361A2A",
+        "chip": "#22121C",
+        "chipBorder": "#40203A"
+      }
+    },
+    {
+      "id": "graphite",
+      "name": "Graphite",
+      "author": "Soax Labs",
+      "preview": "themes/graphite/preview.png",
+      "colors": {
+        "accent": "#8A93A6",
+        "accentLight": "#A9B1C2",
+        "accentText": "#DCE1EA",
+        "background": "#0E0F11",
+        "sidebarTop": "#262A31",
+        "sidebarMid": "#16181C",
+        "sidebarBottom": "#111215",
+        "footer": "#141518",
+        "divider": "#25282E",
+        "chip": "#1A1C21",
+        "chipBorder": "#2E3239"
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+﻿<base:WpfUiWindow x:Class="Bloxstrap.UI.Elements.Installer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:pages="clr-namespace:Bloxstrap.UI.Elements.Installer.Pages"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:base="clr-namespace:Bloxstrap.UI.Elements.Base"
+        xmlns:resources="clr-namespace:Bloxstrap.Resources"
+        xmlns:dmodels="clr-namespace:Bloxstrap.UI.ViewModels.Installer"
+        xmlns:local="clr-namespace:Bloxstrap.UI.Elements.Installer"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance dmodels:MainWindowViewModel, IsDesignTimeCreatable=True}"
+        Title="{x:Static resources:Strings.Installer_Title}"
+        Height="540" Width="840" MinWidth="840"
+        Background="{DynamicResource RyvenWindowBackgroundBrush}"
+        ExtendsContentIntoTitleBar="True"
+        WindowBackdropType="None"
+        WindowStartupLocation="CenterScreen">
+    <!-- painted here because WPF UI forces the window itself to #202020 when Mica is off -->
+    <Grid Background="{DynamicResource RyvenWindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- branded sidebar: logo, steps, version -->
+        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource RyvenSidebarBrush}" BorderBrush="{DynamicResource RyvenDividerBrush}" BorderThickness="0,0,1,0">
+            <Grid Margin="0,44,0,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Image Grid.Row="0" Margin="24,8,24,0" Width="150" HorizontalAlignment="Left" Source="{DynamicResource RyvenWordmark}" RenderOptions.BitmapScalingMode="HighQuality" />
+
+                <TextBlock Grid.Row="1" Margin="26,32,0,8" FontSize="11" FontWeight="SemiBold" Text="SETUP" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                <ui:NavigationFluent x:Name="RootNavigation" Grid.Row="2" Margin="12,0,12,0" Frame="{Binding ElementName=RootFrame}" SelectedPageIndex="0" IsEnabled="False">
+                    <ui:NavigationFluent.Items>
+                        <ui:NavigationItem Content="{x:Static resources:Strings.Installer_Welcome_Title}" PageType="{x:Type pages:WelcomePage}" Icon="Home24" />
+                        <ui:NavigationItem Content="{x:Static resources:Strings.Installer_Install_Title}" PageType="{x:Type pages:InstallPage}" Icon="ArrowDownload24" />
+                        <ui:NavigationItem Content="{x:Static resources:Strings.Installer_Completion_Title}" PageType="{x:Type pages:CompletionPage}" Icon="CheckmarkCircle24" />
+                    </ui:NavigationFluent.Items>
+                </ui:NavigationFluent>
+
+                <TextBlock Grid.Row="3" Margin="26,0,0,0" FontSize="12" Text="{Binding Version, Mode=OneTime}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            </Grid>
+        </Border>
+
+        <!-- page content -->
+        <Grid Grid.Row="0" Grid.Column="1" Margin="32,44,8,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <ui:Breadcrumb Grid.Row="0" Margin="0,0,0,12" FontSize="28" FontWeight="Bold" Navigation="{Binding ElementName=RootNavigation}" />
+            <Frame x:Name="RootFrame" Grid.Row="1" />
+        </Grid>
+
+        <ui:TitleBar Grid.Row="0" Grid.ColumnSpan="2" VerticalAlignment="Top" Padding="8" x:Name="RootTitleBar" ForceShutdown="False" MinimizeToTray="False" UseSnapLayout="True" Title="{x:Static resources:Strings.Installer_Title}" Icon="pack://application:,,,/App.ico" />
+
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Padding="16,12" Background="{DynamicResource RyvenFooterBrush}" BorderBrush="{DynamicResource RyvenDividerBrush}" BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Margin="0,0,8,0" Content="{x:Static resources:Strings.Common_Navigation_Back}" Width="{Binding ButtonWidth, Mode=OneTime}" Command="{Binding BackPageCommand, Mode=OneWay}" IsEnabled="{Binding BackButtonEnabled, Mode=OneWay}" />
+                <ui:Button Name="NextButton" Appearance="Primary" Content="{Binding NextButtonText, Mode=OneWay}" Width="{Binding ButtonWidth, Mode=OneTime}" Command="{Binding NextPageCommand, Mode=OneWay}" IsEnabled="{Binding NextButtonEnabled, Mode=OneWay}" />
+                <ui:Button Margin="20,0,0,0" Appearance="Transparent" Content="{x:Static resources:Strings.Common_Close}" Width="{Binding ButtonWidth, Mode=OneTime}" Command="{Binding CloseWindowCommand, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</base:WpfUiWindow>
