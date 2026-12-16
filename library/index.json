@@ -574,5 +574,105 @@
         "chipBorder": "#2E3239"
       }
     }
+  ],
+  "skyboxes": [
+    {
+      "id": "pastel-dream",
+      "name": "Pastel Dream",
+      "author": "Soax Labs",
+      "preview": "skyboxes/pastel-dream/preview.png",
+      "files": {
+        "sky512_bk.tex": "skyboxes/pastel-dream/sky512_bk.tex",
+        "sky512_dn.tex": "skyboxes/pastel-dream/sky512_dn.tex",
+        "sky512_ft.tex": "skyboxes/pastel-dream/sky512_ft.tex",
+        "sky512_lf.tex": "skyboxes/pastel-dream/sky512_lf.tex",
+        "sky512_rt.tex": "skyboxes/pastel-dream/sky512_rt.tex",
+        "sky512_up.tex": "skyboxes/pastel-dream/sky512_up.tex"
+      }
+    },
+    {
+      "id": "cotton-candy",
+      "name": "Cotton Candy",
+      "author": "Soax Labs",
+      "preview": "skyboxes/cotton-candy/preview.png",
+      "files": {
+        "sky512_bk.tex": "skyboxes/cotton-candy/sky512_bk.tex",
+        "sky512_dn.tex": "skyboxes/cotton-candy/sky512_dn.tex",
+        "sky512_ft.tex": "skyboxes/cotton-candy/sky512_ft.tex",
+        "sky512_lf.tex": "skyboxes/cotton-candy/sky512_lf.tex",
+        "sky512_rt.tex": "skyboxes/cotton-candy/sky512_rt.tex",
+        "sky512_up.tex": "skyboxes/cotton-candy/sky512_up.tex"
+      }
+    },
+    {
+      "id": "sunset",
+      "name": "Golden Sunset",
+      "author": "Soax Labs",
+      "preview": "skyboxes/sunset/preview.png",
+      "files": {
+        "sky512_bk.tex": "skyboxes/sunset/sky512_bk.tex",
+        "sky512_dn.tex": "skyboxes/sunset/sky512_dn.tex",
+        "sky512_ft.tex": "skyboxes/sunset/sky512_ft.tex",
+        "sky512_lf.tex": "skyboxes/sunset/sky512_lf.tex",
+        "sky512_rt.tex": "skyboxes/sunset/sky512_rt.tex",
+        "sky512_up.tex": "skyboxes/sunset/sky512_up.tex"
+      }
+    },
+    {
+      "id": "clear-day",
+      "name": "Clear Day",
+      "author": "Soax Labs",
+      "preview": "skyboxes/clear-day/preview.png",
+      "files": {
+        "sky512_bk.tex": "skyboxes/clear-day/sky512_bk.tex",
+        "sky512_dn.tex": "skyboxes/clear-day/sky512_dn.tex",
+        "sky512_ft.tex": "skyboxes/clear-day/sky512_ft.tex",
+        "sky512_lf.tex": "skyboxes/clear-day/sky512_lf.tex",
+        "sky512_rt.tex": "skyboxes/clear-day/sky512_rt.tex",
+        "sky512_up.tex": "skyboxes/clear-day/sky512_up.tex"
+      }
+    },
+    {
+      "id": "starry-night",
+      "name": "Starry Night",
+      "author": "Soax Labs",
+      "preview": "skyboxes/starry-night/preview.png",
+      "files": {
+        "sky512_bk.tex": "skyboxes/starry-night/sky512_bk.tex",
+        "sky512_dn.tex": "skyboxes/starry-night/sky512_dn.tex",
+        "sky512_ft.tex": "skyboxes/starry-night/sky512_ft.tex",
+        "sky512_lf.tex": "skyboxes/starry-night/sky512_lf.tex",
+        "sky512_rt.tex": "skyboxes/starry-night/sky512_rt.tex",
+        "sky512_up.tex": "skyboxes/starry-night/sky512_up.tex"
+      }
+    },
+    {
+      "id": "galaxy",
+      "name": "Galaxy",
+      "author": "Soax Labs",
+      "preview": "skyboxes/galaxy/preview.png",
+      "files": {
+        "sky512_bk.tex": "skyboxes/galaxy/sky512_bk.tex",
+        "sky512_dn.tex": "skyboxes/galaxy/sky512_dn.tex",
+        "sky512_ft.tex": "skyboxes/galaxy/sky512_ft.tex",
+        "sky512_lf.tex": "skyboxes/galaxy/sky512_lf.tex",
+        "sky512_rt.tex": "skyboxes/galaxy/sky512_rt.tex",
+        "sky512_up.tex": "skyboxes/galaxy/sky512_up.tex"
+      }
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "author": "Soax Labs",
+      "preview": "skyboxes/aurora/preview.png",
+      "files": {
+        "sky512_bk.tex": "skyboxes/aurora/sky512_bk.tex",
+        "sky512_dn.tex": "skyboxes/aurora/sky512_dn.tex",
+        "sky512_ft.tex": "skyboxes/aurora/sky512_ft.tex",
+        "sky512_lf.tex": "skyboxes/aurora/sky512_lf.tex",
+        "sky512_rt.tex": "skyboxes/aurora/sky512_rt.tex",
+        "sky512_up.tex": "skyboxes/aurora/sky512_up.tex"
+      }
+    }
   ]
 }

@@ -20,6 +20,12 @@
         [JsonPropertyName("shiftlock")]
         public List<LibraryCursor> ShiftLockCursors { get; set; } = new();
 
+        /// <summary>
+        /// Skyboxes; each one's files are Roblox's six sky faces, sky512_bk.tex to sky512_up.tex
+        /// </summary>
+        [JsonPropertyName("skyboxes")]
+        public List<LibraryCursor> Skyboxes { get; set; } = new();
+
         [JsonPropertyName("themes")]
         public List<LibraryTheme> Themes { get; set; } = new();
     }

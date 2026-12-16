@@ -26,6 +26,11 @@ namespace Bloxstrap.Utility
 
         public static readonly CursorKind ShiftLockCursor = new("shiftlock", "LibraryShiftLock", new[] { "MouseLockedCursor.png" }, @"content\textures", 32, 32);
 
+        // not a cursor, but applied the same way: library files copied over Roblox's own. Only games using the default sky show it.
+        public static readonly CursorKind Skybox = new("skyboxes", "LibrarySkybox",
+            new[] { "sky512_bk.tex", "sky512_dn.tex", "sky512_ft.tex", "sky512_lf.tex", "sky512_rt.tex", "sky512_up.tex" },
+            @"PlatformContent\pc\textures\sky", 1024, 1024);
+
         /// <summary>
         /// Library id for a cursor the user imported from their own picture; library entries with this id are ignored
         /// </summary>
@@ -39,6 +44,8 @@ namespace Bloxstrap.Utility
         };
 
         private static readonly byte[] PngHeader = { 0x89, 0x50, 0x4E, 0x47 };
+
+        private static readonly byte[] DdsHeader = { 0x44, 0x44, 0x53, 0x20 }; // "DDS ", Roblox's sky faces
 
         private static readonly Regex SafeId = new(@"^[a-z0-9][a-z0-9\-]{0,63}$");
 
@@ -97,8 +104,10 @@ namespace Bloxstrap.Utility
 
                 byte[] data = await App.HttpClient.GetByteArrayAsync(BaseUrl + AssertRelativePath(remotePath));
 
-                if (!data.Take(4).SequenceEqual(PngHeader))
-                    throw new InvalidDataException($"Library cursor '{cursor.Id}' file {fileName} is not a PNG");
+                bool isTexture = fileName.EndsWith(".tex");
+
+                if (!data.Take(4).SequenceEqual(isTexture ? DdsHeader : PngHeader))
+                    throw new InvalidDataException($"Library item '{cursor.Id}' file {fileName} is not a {(isTexture ? "DDS texture" : "PNG")}");
 
                 Directory.CreateDirectory(dir);
                 await File.WriteAllBytesAsync(local, data);

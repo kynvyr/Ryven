@@ -33,6 +33,10 @@ namespace Bloxstrap.Models
         [JsonPropertyName("shiftLockCursor")]
         public string? ShiftLockCursor { get; set; }
 
+        /// <summary>Ryven library skybox id, or null for none</summary>
+        [JsonPropertyName("skybox")]
+        public string? Skybox { get; set; }
+
         private const int MaxFlags = 1000;
 
         private static readonly Regex FlagNamePattern = new(@"^(?:FFlag|DFFlag|SFFlag|FInt|DFInt|FString|DFString|FLog|DFLog)[A-Za-z0-9_]{1,200}\z");

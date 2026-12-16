@@ -60,6 +60,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         private readonly LibraryCursorTask _shiftLockTask = new(RyvenLibrary.ShiftLockCursor);
 
+        private readonly LibraryCursorTask _skyboxTask = new(RyvenLibrary.Skybox);
+
         // sound packs are gone from the library; saving takes out one that was applied before
         private readonly LibrarySoundTask _soundTask = new() { NewState = "" };
 
@@ -68,6 +70,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public ObservableCollection<LibraryItemViewModel> Cursors { get; } = new();
 
         public ObservableCollection<LibraryItemViewModel> ShiftLockCursors { get; } = new();
+
+        public ObservableCollection<LibraryItemViewModel> Skyboxes { get; } = new();
 
         public ObservableCollection<LibraryItemViewModel> Themes { get; } = new();
 
@@ -124,6 +128,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             AddCursors(index.Cursors, Cursors, _cursorTask, RyvenLibrary.ArrowCursor);
             AddCursors(index.ShiftLockCursors, ShiftLockCursors, _shiftLockTask, RyvenLibrary.ShiftLockCursor);
+            AddCursors(index.Skyboxes, Skyboxes, _skyboxTask, RyvenLibrary.Skybox);
 
             string? appliedTheme = App.Settings.Prop.LauncherTheme?.Id;
 
@@ -379,6 +384,13 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             foreach (var other in items)
                 other.IsSelected = other == item;
+
+            // the Graphics page's Gray sky flag paints over any skybox
+            if (kind == RyvenLibrary.Skybox && App.FastFlags.GetValue(GraphicsProfiles.SkyGray) == "True")
+            {
+                App.FastFlags.SetValue(GraphicsProfiles.SkyGray, null);
+                Frontend.ShowMessageBox("Gray sky was on, which hides skyboxes, so Ryven turned it off. You can turn it back on from the Graphics page.", MessageBoxImage.Information);
+            }
         }
 
         /// <summary>
@@ -437,7 +449,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 // imported pictures only exist on this PC, so they're left out of shared configs
                 Cursor = Cursors.FirstOrDefault(x => x.IsSelected && x.Id != RyvenLibrary.CustomId)?.Id,
                 ShiftLockCursor = ShiftLockCursors.FirstOrDefault(x => x.IsSelected && x.Id != RyvenLibrary.CustomId)?.Id,
-                Font = Fonts.FirstOrDefault(x => x.IsSelected && x.Id != RyvenLibrary.CustomId)?.Id
+                Font = Fonts.FirstOrDefault(x => x.IsSelected && x.Id != RyvenLibrary.CustomId)?.Id,
+                Skybox = Skyboxes.FirstOrDefault(x => x.IsSelected)?.Id
             };
 
             try
@@ -480,12 +493,14 @@ namespace Bloxstrap.UI.ViewModels.Settings
             var cursor = Cursors.FirstOrDefault(x => x.Id == config.Cursor && x.Id != RyvenLibrary.CustomId);
             var font = Fonts.FirstOrDefault(x => x.Id == config.Font && x.Id != RyvenLibrary.CustomId);
             var shiftLock = ShiftLockCursors.FirstOrDefault(x => x.Id == config.ShiftLockCursor && x.Id != RyvenLibrary.CustomId);
+            var skybox = Skyboxes.FirstOrDefault(x => x.Id == config.Skybox);
 
             string summary = $"Load \"{config.Name}\"?\n\n"
                 + $"Fast Flags: {config.FastFlags.Count} (yours with the same name get replaced)\n"
                 + $"Cursor: {cursor?.Name ?? "none"}\n"
                 + $"Shift lock cursor: {shiftLock?.Name ?? "none"}\n"
                 + $"Font: {font?.Name ?? "none"}\n"
+                + $"Skybox: {skybox?.Name ?? "none"}\n"
                 + "\n"
                 + "Click Save afterwards to apply it.";
 
@@ -504,6 +519,9 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             if (shiftLock is not null && !shiftLock.IsSelected)
                 await shiftLock.ToggleCommand.ExecuteAsync(null);
+
+            if (skybox is not null && !skybox.IsSelected)
+                await skybox.ToggleCommand.ExecuteAsync(null);
         }
 
         private async Task<bool> Download(LibraryItemViewModel item, Func<Task> download)
