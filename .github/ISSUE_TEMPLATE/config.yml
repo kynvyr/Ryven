@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://discord.gg/raJBnFbeqf
+    about: Ask the Soax Labs community on Discord.
+  - name: Report a security problem
+    url: https://github.com/soax-labs/Ryven/security/advisories/new
+    about: Report it privately so it can be fixed before anyone else knows about it.
+  - name: Docs and FAQ
+    url: https://soaxlabs.xyz/ryven/faq/
+    about: Answers to the most common questions.
