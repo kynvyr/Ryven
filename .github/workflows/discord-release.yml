@@ -1,7 +1,7 @@
 name: Post release to Discord
 
 # Posts each published release in the Ryven server's #releases channel.
-# Needs the repo secret DISCORD_RELEASES_WEBHOOK (a webhook URL for that channel).
+# Needs the repo secret DISCORD_WEBHOOK (a webhook URL for that channel).
 on:
   release:
     types: [published]
@@ -17,13 +17,13 @@ jobs:
     steps:
       - name: Send to Discord
         env:
-          WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           if [ -z "$WEBHOOK" ]; then
-            echo "::error::DISCORD_RELEASES_WEBHOOK secret is not set"
+            echo "::error::DISCORD_WEBHOOK secret is not set"
             exit 1
           fi
 
