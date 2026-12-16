@@ -178,6 +178,7 @@ namespace Bloxstrap
 
             if (interlock.IsAcquired)
             {
+                SplashWindow.ShowOnce();
                 UI.Elements.Dialogs.DiscordInviteDialog.ShowOnce();
 
                 bool showAlreadyRunningWarning = Process.GetProcessesByName(App.ProjectName).Length > 1;
@@ -202,6 +203,7 @@ namespace Bloxstrap
 
         public static void LaunchMenu()
         {
+            SplashWindow.ShowOnce();
             UI.Elements.Dialogs.DiscordInviteDialog.ShowOnce();
 
             var dialog = new LaunchMenuDialog();

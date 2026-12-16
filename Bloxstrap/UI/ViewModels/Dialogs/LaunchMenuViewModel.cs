@@ -52,6 +52,13 @@ namespace Bloxstrap.UI.ViewModels.Installer
 
         public ICommand LaunchRobloxCommand => new RelayCommand(() => CloseWindowRequest?.Invoke(this, NextAction.LaunchRoblox));
 
+        // joining from the browser starts a new Ryven process, so this menu can close
+        public ICommand FindServerCommand => new RelayCommand(() =>
+        {
+            if (new UI.Elements.Dialogs.ServerBrowserDialog().ShowDialog() == true)
+                CloseWindowRequest?.Invoke(this, NextAction.Terminate);
+        });
+
         public ICommand LaunchRobloxStudioCommand => new RelayCommand(() => CloseWindowRequest?.Invoke(this, NextAction.LaunchRobloxStudio));
 
         public ICommand LaunchAboutCommand => new RelayCommand(() => new MainWindow().ShowDialog());

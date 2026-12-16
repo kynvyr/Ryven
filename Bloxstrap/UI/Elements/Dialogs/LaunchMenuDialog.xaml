@@ -79,7 +79,8 @@
                     </Grid>
                 </Border>
 
-                <ui:Button Margin="0,14,0,0" HorizontalAlignment="Stretch" Appearance="Transparent" Icon="Settings24" Content="{x:Static resources:Strings.Common_Settings}" Command="{Binding LaunchSettingsCommand, Mode=OneTime}" />
+                <ui:Button Margin="0,10,0,0" HorizontalAlignment="Stretch" Icon="Globe24" Content="Find a server by ping" Command="{Binding FindServerCommand, Mode=OneTime}" />
+                <ui:Button Margin="0,6,0,0" HorizontalAlignment="Stretch" Appearance="Transparent" Icon="Settings24" Content="{x:Static resources:Strings.Common_Settings}" Command="{Binding LaunchSettingsCommand, Mode=OneTime}" />
             </StackPanel>
 
             <Border Grid.Row="3" Padding="20,10" Background="{DynamicResource RyvenFooterBrush}" BorderBrush="{DynamicResource RyvenDividerBrush}" BorderThickness="0,1,0,0">
