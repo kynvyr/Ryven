@@ -20,7 +20,7 @@ namespace Bloxstrap
         public const string ProjectName = "Ryven";
 #endif
         public const string ProjectOwner = "Soax Labs";
-        public const string ProjectRepository = "kynvyr/Ryven";
+        public const string ProjectRepository = "soax-labs/Ryven";
 
         public const string RobloxPlayerAppName = "RobloxPlayerBeta";
         public const string RobloxStudioAppName = "RobloxStudioBeta";

@@ -5,10 +5,10 @@
 <h3 align="center">A better way to launch Roblox.</h3>
 
 <p align="center">
-  <a href="https://github.com/kynvyr/Ryven/releases/latest"><img src="https://img.shields.io/github/v/release/kynvyr/Ryven?color=7b1fe6&label=release" alt="Latest release"></a>
-  <a href="https://github.com/kynvyr/Ryven/releases"><img src="https://img.shields.io/github/downloads/kynvyr/Ryven/total?color=7b1fe6" alt="Downloads"></a>
-  <a href="https://github.com/kynvyr/Ryven/actions"><img src="https://img.shields.io/github/actions/workflow/status/kynvyr/Ryven/ci-release.yml?branch=main&label=builds" alt="Build status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/kynvyr/Ryven?color=7b1fe6" alt="License"></a>
+  <a href="https://github.com/soax-labs/Ryven/releases/latest"><img src="https://img.shields.io/github/v/release/soax-labs/Ryven?color=7b1fe6&label=release" alt="Latest release"></a>
+  <a href="https://github.com/soax-labs/Ryven/releases"><img src="https://img.shields.io/github/downloads/soax-labs/Ryven/total?color=7b1fe6" alt="Downloads"></a>
+  <a href="https://github.com/soax-labs/Ryven/actions"><img src="https://img.shields.io/github/actions/workflow/status/soax-labs/Ryven/ci-release.yml?branch=main&label=builds" alt="Build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/soax-labs/Ryven?color=7b1fe6" alt="License"></a>
 </p>
 
 ---
@@ -27,7 +27,7 @@
 
 ## Download
 
-Grab the latest `Ryven-vX.Y.Z.exe` from the [releases page](https://github.com/kynvyr/Ryven/releases/latest) and run it. The installer walks you through the rest.
+Grab the latest `Ryven-vX.Y.Z.exe` from the [releases page](https://github.com/soax-labs/Ryven/releases/latest) and run it. The installer walks you through the rest.
 
 - Ryven installs to `%LocalAppData%\Ryven` and doesn't touch an existing Bloxstrap or Corestrap install.
 - Releases aren't code-signed yet, so Windows SmartScreen may warn you the first time. Click **More info → Run anyway**.
@@ -40,7 +40,7 @@ Requires Windows and the [.NET 6 SDK](https://dotnet.microsoft.com/download/dotn
 
 ```
 git config --global core.longpaths true
-git clone --recurse-submodules https://github.com/kynvyr/Ryven
+git clone --recurse-submodules https://github.com/soax-labs/Ryven
 cd Ryven
 dotnet build
 ```
