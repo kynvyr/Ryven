@@ -7,6 +7,26 @@ namespace Bloxstrap.UI
 {
     static class Frontend
     {
+        public const string UnlistedFlagWarning =
+            "Kyn advises against using unlisted flags. Two temporary account suspensions were reported, "
+            + "but the cause is unknown. The claimed 39% ban risk is unverified.\n\n"
+            + "Roblox says Player ignores unlisted local flags without penalizing you for setting them. "
+            + "Studio may still read them. Unsupported settings can cause instability.";
+
+        public static bool ConfirmUnlistedFlags(IEnumerable<string> names)
+        {
+            var unlisted = names.Where(name => !FastFlagManager.AllowedFlags.Contains(name)).ToList();
+            if (unlisted.Count == 0)
+                return true;
+
+            string preview = string.Join("\n", unlisted.Take(3));
+            if (unlisted.Count > 3)
+                preview += $"\n… and {unlisted.Count - 3} more";
+
+            return ShowMessageBox($"{UnlistedFlagWarning}\n\n{preview}\n\nContinue with these changes?",
+                MessageBoxImage.Warning, MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes;
+        }
+
         public static MessageBoxResult ShowMessageBox(string message, MessageBoxImage icon = MessageBoxImage.None, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxResult defaultResult = MessageBoxResult.None)
         {
             App.Logger.WriteLine("Frontend::ShowMessageBox", message);

@@ -1,251 +1,193 @@
-﻿<ui:UiPage x:Class="Bloxstrap.UI.Elements.Settings.Pages.LibraryPage"
-
-      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-
-      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-
-      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-
-      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-
-      xmlns:sys="clr-namespace:System;assembly=mscorlib"
-
-      xmlns:dmodels="clr-namespace:Bloxstrap.UI.ViewModels.Settings"
-
-      mc:Ignorable="d"
-
-      d:DataContext="{d:DesignInstance dmodels:LibraryViewModel, IsDesignTimeCreatable=False}"
-
-      d:DesignHeight="800" d:DesignWidth="800"
-
-      Title="LibraryPage"
-
-      Scrollable="True">
-
+<ui:UiPage x:Class="Bloxstrap.UI.Elements.Settings.Pages.LibraryPage"
+           xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+           Title="LibraryPage" Scrollable="False">
     <ui:UiPage.Resources>
-
-        <!-- one card per library item: preview, name, author, use/remove -->
-
+        <Style x:Key="SectionHeading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="19" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Favorite" TargetType="CheckBox">
+            <Setter Property="ToolTip" Value="Add to favorites. Save to keep your changes." />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="StarBox" Background="Transparent" CornerRadius="7" Width="34" Height="34">
+                            <ui:SymbolIcon x:Name="Star" Symbol="Star20" FontSize="19" Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Star" Property="Filled" Value="True" />
+                                <Setter TargetName="Star" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                <Setter Property="ToolTip" Value="Remove from favorites" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="StarBox" Property="Background" Value="{DynamicResource RyvenChipBorderBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="StarBox" Property="BorderThickness" Value="1" />
+                                <Setter TargetName="StarBox" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate x:Key="LibraryCard">
-
-            <Border Margin="0,0,10,10" Padding="10" CornerRadius="10" Background="{DynamicResource RyvenChipBrush}" BorderThickness="2">
-
+            <Border Margin="0,0,12,12" Padding="10" CornerRadius="12"
+                    Background="{DynamicResource RyvenChipBrush}" BorderThickness="2">
                 <Border.Style>
-
                     <Style TargetType="Border">
-
                         <Setter Property="BorderBrush" Value="{DynamicResource RyvenChipBorderBrush}" />
-
                         <Style.Triggers>
-
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </Trigger>
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-
                                 <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentBrush}" />
-
                             </DataTrigger>
-
                         </Style.Triggers>
-
                     </Style>
-
                 </Border.Style>
-
-                <StackPanel Width="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
-
-                    <Image Source="{Binding PreviewUrl}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-
-                    <Grid Margin="2,10,0,0">
-
-                        <Grid.ColumnDefinitions>
-
-                            <ColumnDefinition Width="*" />
-
-                            <ColumnDefinition Width="Auto" />
-
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-
-                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-
-                            <TextBlock FontSize="11" Text="{Binding Author}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-
-                        </StackPanel>
-
-                        <ui:Button Grid.Column="1" MinWidth="76" Content="{Binding ButtonText}" Command="{Binding ToggleCommand}">
-
+                <StackPanel>
+                    <Border Background="{DynamicResource RyvenWindowBackgroundBrush}" Height="94" CornerRadius="7">
+                        <Image Source="{Binding PreviewUrl}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                               AutomationProperties.Name="{Binding Name}" ToolTipService.InitialShowDelay="350">
+                            <Image.ToolTip>
+                                <ToolTip Padding="10" Placement="Mouse" HasDropShadow="True">
+                                    <StackPanel MaxWidth="380">
+                                        <Image Source="{Binding PreviewUrl}" Width="360" Height="210" Stretch="Uniform"
+                                               RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <TextBlock Margin="0,8,0,2" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Author}" TextWrapping="Wrap" FontSize="12" />
+                                    </StackPanel>
+                                </ToolTip>
+                            </Image.ToolTip>
+                        </Image>
+                    </Border>
+                    <TextBlock Margin="2,9,2,0" FontSize="14" FontWeight="SemiBold" Text="{Binding Name}"
+                               ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Margin="2,2,2,10" FontSize="12" Text="{Binding Author}" ToolTip="{Binding Author}"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource Favorite}"
+                                  AutomationProperties.Name="{Binding Name, StringFormat='Favorite {0}'}" IsChecked="{Binding IsFavorite, Mode=TwoWay}" />
+                        <ui:Button Content="{Binding ButtonText}" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch">
                             <ui:Button.Style>
-
                                 <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-
-                                    <Setter Property="Appearance" Value="Primary" />
-
+                                    <Setter Property="Appearance" Value="Secondary" />
                                     <Style.Triggers>
-
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-
-                                            <Setter Property="Appearance" Value="Secondary" />
-
-                                        </DataTrigger>
-
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Appearance" Value="Primary" />
+                                        </Trigger>
                                         <DataTrigger Binding="{Binding IsBusy}" Value="True">
-
                                             <Setter Property="IsEnabled" Value="False" />
-
                                         </DataTrigger>
-
                                     </Style.Triggers>
-
                                 </Style>
-
                             </ui:Button.Style>
-
                         </ui:Button>
-
-                    </Grid>
-
+                    </DockPanel>
                 </StackPanel>
-
             </Border>
-
         </DataTemplate>
-
+        <Style x:Key="Cards" TargetType="ItemsControl">
+            <Setter Property="ItemTemplate" Value="{StaticResource LibraryCard}" />
+            <Setter Property="Margin" Value="0,10,0,10" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate><WrapPanel SizeChanged="SizeCards" /></ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </ui:UiPage.Resources>
 
-
-
-    <StackPanel Margin="0,0,14,14">
-
-        <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-
-                   Text="Custom cursors, shift lock cursors, skyboxes and fonts from the Ryven library. Pick one and click Save to apply it the next time Roblox launches." />
-
-
-
-        <Border Margin="0,16,0,0" Padding="14" CornerRadius="10" Background="{DynamicResource RyvenChipBrush}" BorderBrush="{DynamicResource RyvenChipBorderBrush}" BorderThickness="1">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="Share your setup" />
-                    <TextBlock Margin="0,2,12,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                               Text="Save your Fast Flags, cursors, skybox and font as a .ryven file, or load one a friend sent you." />
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,16,8">
+            <DockPanel>
+                <ui:Button DockPanel.Dock="Right" Content="Reset" Appearance="Transparent" Click="ResetSearch" />
+                <ComboBox DockPanel.Dock="Right" x:Name="Scope" Width="126" Margin="8,0" SelectedIndex="0"
+                          AutomationProperties.Name="Show items" SelectionChanged="FilterChanged">
+                    <ComboBoxItem Content="All items" />
+                    <ComboBoxItem Content="Favorites" />
+                    <ComboBoxItem Content="Selected" />
+                </ComboBox>
+                <ComboBox DockPanel.Dock="Right" x:Name="Category" Width="158" Margin="8,0,0,0" SelectedIndex="0"
+                          AutomationProperties.Name="Category" SelectionChanged="FilterChanged">
+                    <ComboBoxItem Content="All categories" />
+                    <ComboBoxItem Content="Cursors" />
+                    <ComboBoxItem Content="Shift lock" />
+                    <ComboBoxItem Content="Skyboxes" />
+                    <ComboBoxItem Content="Themes" />
+                    <ComboBoxItem Content="Fonts" />
+                </ComboBox>
+                <ui:TextBox x:Name="LibrarySearch" Icon="Search32" PlaceholderText="Name or creator   Ctrl+F"
+                            AutomationProperties.Name="Search library" TextChanged="FilterChanged" />
+            </DockPanel>
+            <DockPanel Margin="0,8,0,0">
+                <ui:Button DockPanel.Dock="Right" Icon="ArrowImport24" Content="Import config" Command="{Binding ImportConfigCommand}"
+                           ToolTip="Load a .ryven file" />
+                <ui:Button DockPanel.Dock="Right" Margin="0,0,8,0" Icon="ArrowExportRtl24" Content="Export config"
+                           ToolTip="Share flags, cursors, skybox and font in a .ryven file" Command="{Binding ExportConfigCommand}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="ResultSummary" FontSize="13" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="FavoriteCount" Margin="12,0,0,0" FontSize="13"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Margin="0,0,8,0" Icon="ArrowExportRtl24" Content="Export config" Command="{Binding ExportConfigCommand}" />
-                    <ui:Button Icon="ArrowImport24" Appearance="Primary" Content="Import config" Command="{Binding ImportConfigCommand}" />
+            </DockPanel>
+        </StackPanel>
+        <ScrollViewer x:Name="Results" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,8,0,14">
+                <DockPanel Visibility="{Binding StatusVisibility}" Margin="0,12,16,0">
+                    <ui:Button DockPanel.Dock="Right" Content="Retry" Command="{Binding RetryCommand}" Visibility="{Binding RetryVisibility}" />
+                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+                <Border x:Name="Empty" Padding="24" Margin="0,10,12,18" CornerRadius="12" Visibility="Collapsed"
+                        Background="{DynamicResource RyvenChipBrush}">
+                    <StackPanel>
+                        <TextBlock x:Name="EmptyMessage" FontSize="16" TextWrapping="Wrap" TextAlignment="Center" />
+                        <ui:Button Margin="0,14,0,0" HorizontalAlignment="Center" Content="Show all items" Click="ResetSearch" />
+                    </StackPanel>
+                </Border>
+                <StackPanel x:Name="CursorSection">
+                    <DockPanel Margin="0,0,12,0">
+                        <ui:Button DockPanel.Dock="Right" Icon="ImageAdd24" Content="Import cursor" Command="{Binding ImportCursorCommand}" />
+                        <TextBlock Style="{StaticResource SectionHeading}" Text="Cursors" />
+                    </DockPanel>
+                    <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding Cursors}" />
                 </StackPanel>
-            </Grid>
-        </Border>
-
-        <TextBlock Margin="0,16,0,0" FontSize="14" TextWrapping="Wrap" Text="{Binding StatusText}" Visibility="{Binding StatusVisibility}" />
-
-
-
-        <Grid Margin="0,20,0,10">
-            <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="Cursors" />
-            <ui:Button HorizontalAlignment="Right" Icon="ImageAdd24" Content="Import your own" ToolTip="Use any picture on your PC as your cursor" Command="{Binding ImportCursorCommand}" />
-        </Grid>
-
-        <ItemsControl ItemsSource="{Binding Cursors}" ItemTemplate="{StaticResource LibraryCard}">
-
-            <ItemsControl.Tag>
-
-                <sys:Double>160</sys:Double>
-
-            </ItemsControl.Tag>
-
-            <ItemsControl.ItemsPanel>
-
-                <ItemsPanelTemplate>
-
-                    <WrapPanel />
-
-                </ItemsPanelTemplate>
-
-            </ItemsControl.ItemsPanel>
-
-        </ItemsControl>
-
-
-
-        <Grid Margin="0,20,0,2">
-            <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="Shift lock cursors" />
-            <ui:Button HorizontalAlignment="Right" Icon="ImageAdd24" Content="Import your own" ToolTip="Use any picture on your PC as your shift lock cursor" Command="{Binding ImportShiftLockCommand}" />
-        </Grid>
-        <TextBlock Margin="0,0,0,10" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Shown in the middle of the screen while shift lock is on." />
-        <ItemsControl ItemsSource="{Binding ShiftLockCursors}" ItemTemplate="{StaticResource LibraryCard}">
-            <ItemsControl.Tag>
-                <sys:Double>160</sys:Double>
-            </ItemsControl.Tag>
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
-
-        <TextBlock Margin="0,20,0,2" FontSize="20" FontWeight="SemiBold" Text="Skyboxes" />
-        <TextBlock Margin="0,0,0,10" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Changes the sky in games that use Roblox's default sky. Games with their own sky keep it." />
-        <ItemsControl ItemsSource="{Binding Skyboxes}" ItemTemplate="{StaticResource LibraryCard}">
-            <ItemsControl.Tag>
-                <sys:Double>220</sys:Double>
-            </ItemsControl.Tag>
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
-
-        <TextBlock Margin="0,20,0,2" FontSize="20" FontWeight="SemiBold" Text="Launcher themes" />
-        <TextBlock Margin="0,0,0,10" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Recolours Ryven itself. Click Save to keep the one you pick." />
-        <ItemsControl ItemsSource="{Binding Themes}" ItemTemplate="{StaticResource LibraryCard}">
-            <ItemsControl.Tag>
-                <sys:Double>160</sys:Double>
-            </ItemsControl.Tag>
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
-
-
-        <Grid Margin="0,20,0,10">
-            <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="Fonts" />
-            <ui:Button HorizontalAlignment="Right" Icon="TextFont24" Content="Import your own" ToolTip="Use any TTF or OTF font on your PC" Command="{Binding ImportFontCommand}" />
-        </Grid>
-
-        <ItemsControl ItemsSource="{Binding Fonts}" ItemTemplate="{StaticResource LibraryCard}">
-
-            <ItemsControl.Tag>
-
-                <sys:Double>220</sys:Double>
-
-            </ItemsControl.Tag>
-
-            <ItemsControl.ItemsPanel>
-
-                <ItemsPanelTemplate>
-
-                    <WrapPanel />
-
-                </ItemsPanelTemplate>
-
-            </ItemsControl.ItemsPanel>
-
-        </ItemsControl>
-
-
-
-        <ui:Button Margin="0,12,0,0" HorizontalAlignment="Left" Appearance="Transparent" Icon="Open16" Content="Browse or contribute to the library on GitHub" Command="{Binding OpenLibraryOnGitHubCommand}" />
-
-    </StackPanel>
-
+                <StackPanel x:Name="ShiftSection">
+                    <DockPanel Margin="0,0,12,0">
+                        <ui:Button DockPanel.Dock="Right" Icon="ImageAdd24" Content="Import shift lock cursor" Command="{Binding ImportShiftLockCommand}" />
+                        <TextBlock Style="{StaticResource SectionHeading}" Text="Shift lock cursors" />
+                    </DockPanel>
+                    <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding ShiftLockCursors}" />
+                </StackPanel>
+                <StackPanel x:Name="SkySection">
+                    <TextBlock Style="{StaticResource SectionHeading}" Text="Skyboxes" />
+                    <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Games that use their own sky will keep it." />
+                    <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding Skyboxes}" />
+                </StackPanel>
+                <StackPanel x:Name="ThemeSection">
+                    <TextBlock Style="{StaticResource SectionHeading}" Text="Launcher themes" />
+                    <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Preview a theme immediately. Save to keep it." />
+                    <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding Themes}" />
+                </StackPanel>
+                <StackPanel x:Name="FontSection">
+                    <DockPanel Margin="0,0,12,0">
+                        <ui:Button DockPanel.Dock="Right" Icon="TextFont24" Content="Import font" ToolTip="Choose a TTF or OTF file" Command="{Binding ImportFontCommand}" />
+                        <TextBlock Style="{StaticResource SectionHeading}" Text="Fonts" />
+                    </DockPanel>
+                    <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding Fonts}" />
+                </StackPanel>
+                <ui:Button HorizontalAlignment="Left" Appearance="Transparent" Icon="Open16" Content="Browse the library on GitHub" Command="{Binding OpenLibraryOnGitHubCommand}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </ui:UiPage>
-

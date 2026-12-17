@@ -15,7 +15,30 @@ namespace Bloxstrap.UI.ViewModels.Settings
 {
     public class LibraryItemViewModel : NotifyPropertyChangedViewModel
     {
-        public string Id { get; init; } = null!;
+        private readonly string _favoriteKey;
+
+        public LibraryItemViewModel(string category, string id)
+        {
+            Id = id;
+            // IDs (especially "custom") can occur in more than one category.
+            _favoriteKey = $"{category}/{id}";
+        }
+
+        public string Id { get; }
+
+        public bool IsFavorite
+        {
+            get => App.Settings.Prop.LibraryFavorites.Contains(_favoriteKey);
+            set
+            {
+                if (value)
+                    App.Settings.Prop.LibraryFavorites.Add(_favoriteKey);
+                else
+                    App.Settings.Prop.LibraryFavorites.Remove(_favoriteKey);
+
+                OnPropertyChanged(nameof(IsFavorite));
+            }
+        }
 
         public string Name { get; init; } = null!;
 
@@ -77,6 +100,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         public string StatusText { get; private set; } = "Loading the Ryven library...";
 
+        public Visibility RetryVisibility { get; private set; } = Visibility.Collapsed;
+
         public Visibility StatusVisibility => String.IsNullOrEmpty(StatusText) ? Visibility.Collapsed : Visibility.Visible;
 
         public ICommand OpenLibraryOnGitHubCommand => new RelayCommand(() => Utilities.ShellExecute($"https://github.com/{App.ProjectRepository}/tree/main/library"));
@@ -95,13 +120,18 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         private const string ConfigFileFilter = "Ryven config (*.ryven)|*.ryven";
 
+        public IAsyncRelayCommand RetryCommand { get; }
+
         public LibraryViewModel()
         {
-            _ = Load();
+            RetryCommand = new AsyncRelayCommand(Load);
+            _ = RetryCommand.ExecuteAsync(null);
         }
 
-        private void SetStatus(string text)
+        private void SetStatus(string text, bool failed = false)
         {
+            RetryVisibility = failed ? Visibility.Visible : Visibility.Collapsed;
+            OnPropertyChanged(nameof(RetryVisibility));
             StatusText = text;
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(StatusVisibility));
@@ -111,19 +141,27 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             const string LOG_IDENT = "LibraryViewModel::Load";
 
-            LibraryIndex index;
+            SetStatus("Loading the Ryven library...");
 
             try
             {
-                index = await RyvenLibrary.GetIndex();
+                Populate(await RyvenLibrary.GetIndex());
+                SetStatus("");
             }
             catch (Exception ex)
             {
                 App.Logger.WriteException(LOG_IDENT, ex);
-                SetStatus("Couldn't load the Ryven library. Check your internet connection and try again.");
-                return;
-            }
+                // Roll back a partial catalog while preserving any local imports made offline.
+                foreach (var items in new[] { Cursors, ShiftLockCursors, Skyboxes, Themes, Fonts })
+                    foreach (var item in items.Where(x => x.Id != RyvenLibrary.CustomId).ToList())
+                        items.Remove(item);
 
+                SetStatus("Couldn't load the library. Check your connection and try again.", failed: true);
+            }
+        }
+
+        private void Populate(LibraryIndex index)
+        {
             string? appliedFont = RyvenLibrary.GetAppliedFontId();
 
             AddCursors(index.Cursors, Cursors, _cursorTask, RyvenLibrary.ArrowCursor);
@@ -136,9 +174,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
             foreach (var theme in index.Themes.Where(x => Bloxstrap.Utility.RyvenTheme.Parse(x) is not null))
             {
                 LibraryItemViewModel item = null!;
-                item = new LibraryItemViewModel
+                item = new LibraryItemViewModel("themes", theme.Id)
                 {
-                    Id = theme.Id,
                     Name = theme.Name,
                     Author = theme.Author,
                     PreviewUrl = RyvenLibrary.PreviewUrl(theme.Preview),
@@ -150,15 +187,17 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             string? customFont = RyvenLibrary.GetCustomFont();
 
-            if (customFont is not null)
+            if (customFont is not null && !Fonts.Any(x => x.Id == RyvenLibrary.CustomId))
                 AddCustomFontItem(customFont, appliedFont == RyvenLibrary.CustomId);
+
+            if (Fonts.Any(x => x.IsSelected))
+                appliedFont = null;
 
             foreach (var font in index.Fonts.Where(x => x.Id != RyvenLibrary.CustomId))
             {
                 LibraryItemViewModel item = null!;
-                item = new LibraryItemViewModel
+                item = new LibraryItemViewModel("fonts", font.Id)
                 {
-                    Id = font.Id,
                     Name = font.Name,
                     Author = font.Author,
                     PreviewUrl = RyvenLibrary.PreviewUrl(font.Preview),
@@ -167,23 +206,20 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 };
                 Fonts.Add(item);
             }
-
-            SetStatus("");
         }
 
         private void AddCursors(List<LibraryCursor> cursors, ObservableCollection<LibraryItemViewModel> items, LibraryCursorTask task, CursorKind kind)
         {
             string? customPreview = RyvenLibrary.GetCustomCursorPreview(kind);
 
-            if (customPreview is not null)
-                items.Add(CustomCursorItem(customPreview, items, task));
+            if (customPreview is not null && !items.Any(x => x.Id == RyvenLibrary.CustomId))
+                items.Add(CustomCursorItem(customPreview, items, task, kind));
 
             foreach (var cursor in cursors.Where(x => x.Id != RyvenLibrary.CustomId))
             {
                 LibraryItemViewModel item = null!;
-                item = new LibraryItemViewModel
+                item = new LibraryItemViewModel(kind.Folder, cursor.Id)
                 {
-                    Id = cursor.Id,
                     Name = cursor.Name,
                     Author = cursor.Author,
                     PreviewUrl = RyvenLibrary.PreviewUrl(cursor.Preview),
@@ -226,9 +262,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
         private void AddCustomFontItem(string path, bool selected)
         {
             LibraryItemViewModel item = null!;
-            item = new LibraryItemViewModel
+            item = new LibraryItemViewModel("fonts", RyvenLibrary.CustomId)
             {
-                Id = RyvenLibrary.CustomId,
                 Name = "Your font",
                 Author = Path.GetFileName(path).EndsWith(".otf") ? "Imported OTF" : "Imported TTF",
                 PreviewUrl = RenderFontPreview(path),
@@ -304,12 +339,11 @@ namespace Bloxstrap.UI.ViewModels.Settings
             return preview;
         }
 
-        private static LibraryItemViewModel CustomCursorItem(string preview, ObservableCollection<LibraryItemViewModel> items, LibraryCursorTask task)
+        private static LibraryItemViewModel CustomCursorItem(string preview, ObservableCollection<LibraryItemViewModel> items, LibraryCursorTask task, CursorKind kind)
         {
             LibraryItemViewModel item = null!;
-            item = new LibraryItemViewModel
+            item = new LibraryItemViewModel(kind.Folder, RyvenLibrary.CustomId)
             {
-                Id = RyvenLibrary.CustomId,
                 Name = "Your picture",
                 Author = "Imported",
                 PreviewUrl = preview,
@@ -358,7 +392,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             if (old is not null)
                 items.Remove(old);
 
-            var item = CustomCursorItem(preview, items, task);
+            var item = CustomCursorItem(preview, items, task, kind);
             items.Insert(0, item);
 
             task.NewState = RyvenLibrary.CustomId;
@@ -505,6 +539,9 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 + "Click Save afterwards to apply it.";
 
             if (Frontend.ShowMessageBox(summary, MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            if (!Frontend.ConfirmUnlistedFlags(config.FastFlags.Keys))
                 return;
 
             foreach (var pair in config.FastFlags)

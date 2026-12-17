@@ -36,6 +36,13 @@ namespace Bloxstrap.Models.Persistable
         public bool UseDisableAppPatch { get; set; } = false;
 
         // Ryven
+        private HashSet<string> _libraryFavorites = new();
+        public HashSet<string> LibraryFavorites
+        {
+            get => _libraryFavorites;
+            set => _libraryFavorites = value ?? new();
+        }
+
         /// <summary>Launcher colour theme from the Library, stored whole so it works offline. Null is Ryven purple.</summary>
         public Bloxstrap.Models.APIs.Library.LibraryTheme? LauncherTheme { get; set; } = null;
 

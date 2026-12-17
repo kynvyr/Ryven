@@ -27,10 +27,10 @@ namespace Bloxstrap
         };
 
         /// <summary>
-        /// The only flags the Roblox player still reads from ClientAppSettings.json; everything else only works in Studio.
+        /// Snapshot of the Player allowlist. Studio may accept additional flags.
         /// https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569
         /// </summary>
-        public static readonly IReadOnlySet<string> AllowedFlags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        public static readonly IReadOnlySet<string> AllowedFlags = new HashSet<string>(StringComparer.Ordinal)
         {
             "DFIntCSGLevelOfDetailSwitchingDistance",
             "DFIntCSGLevelOfDetailSwitchingDistanceL12",
@@ -86,7 +86,7 @@ namespace Bloxstrap
             {
                 if (Prop.ContainsKey(key))
                 {
-                    if (key == Prop[key].ToString())
+                    if (value.ToString() == Prop[key]?.ToString())
                         return;
 
                     App.Logger.WriteLine(LOG_IDENT, $"Changing of '{key}' from '{Prop[key]}' to '{value}' is pending");

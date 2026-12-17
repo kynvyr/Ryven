@@ -21,7 +21,7 @@ namespace Bloxstrap.Utility
         /// </summary>
         public static Dictionary<string, Color>? Parse(LibraryTheme? theme)
         {
-            if (theme is null)
+            if (theme?.Colors is null)
                 return null;
 
             var colors = new Dictionary<string, Color>();
@@ -37,6 +37,18 @@ namespace Bloxstrap.Utility
             return colors;
         }
 
+        private static void ApplyAccent(Color accent, Color highlight, Color text)
+        {
+            Accent.Apply(accent, highlight, accent, text);
+
+            // WPF UI guesses from the highlight, but buttons use the actual accent.
+            // Choose the higher-contrast foreground using linear sRGB luminance.
+            double luminance = 0.2126 * accent.ScR + 0.7152 * accent.ScG + 0.0722 * accent.ScB;
+            Color foreground = luminance > 0.179 ? Colors.Black : Colors.White;
+            Application.Current.Resources["TextOnAccentFillColorPrimary"] = foreground;
+            Application.Current.Resources["TextOnAccentFillColorSecondary"] = foreground;
+        }
+
         public static void Apply(ResourceDictionary dict, bool dark)
         {
             var colors = Parse(App.Settings.Prop.LauncherTheme);
@@ -45,9 +57,9 @@ namespace Bloxstrap.Utility
             {
                 // Ryven purple; accent text gets a lighter/darker shade so it stays readable on dark/light backgrounds
                 if (dark)
-                    Accent.Apply(Purple, Color.FromRgb(0x9A, 0x55, 0xF2), Purple, Color.FromRgb(0xC4, 0xA1, 0xFF));
+                    ApplyAccent(Purple, Color.FromRgb(0x9A, 0x55, 0xF2), Color.FromRgb(0xC4, 0xA1, 0xFF));
                 else
-                    Accent.Apply(Purple, Color.FromRgb(0x6B, 0x17, 0xD0), Purple, Color.FromRgb(0x5A, 0x10, 0xB4));
+                    ApplyAccent(Purple, Color.FromRgb(0x6B, 0x17, 0xD0), Color.FromRgb(0x5A, 0x10, 0xB4));
                 return;
             }
 
@@ -56,11 +68,11 @@ namespace Bloxstrap.Utility
             if (!dark)
             {
                 // themes are dark palettes; in light mode only the accent changes
-                Accent.Apply(accent, accent, accent, accent);
+                ApplyAccent(accent, accent, accent);
                 return;
             }
 
-            Accent.Apply(accent, colors["accentLight"], accent, colors["accentText"]);
+            ApplyAccent(accent, colors["accentLight"], colors["accentText"]);
 
             dict["RyvenWindowBackgroundBrush"] = new SolidColorBrush(colors["background"]);
             dict["ApplicationBackgroundColor"] = colors["background"];

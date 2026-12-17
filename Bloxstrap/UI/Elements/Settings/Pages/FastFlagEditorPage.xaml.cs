@@ -6,8 +6,6 @@ using System.Collections.ObjectModel;
 using Wpf.Ui.Mvvm.Contracts;
 
 using Bloxstrap.UI.Elements.Dialogs;
-using Newtonsoft.Json.Linq;
-using System.Xml.Linq;
 
 namespace Bloxstrap.UI.Elements.Settings.Pages
 {
@@ -107,74 +105,45 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
 
         private void ShowAddDialog()
         {
-            var dialog = new AddFastFlagDialog();
+            var dialog = new AddFastFlagDialog(AddSingle, ImportJSON) { Owner = Window.GetWindow(this) };
             dialog.ShowDialog();
-
-            if (dialog.Result != MessageBoxResult.OK)
-                return;
-
-            if (dialog.Tabs.SelectedIndex == 0)
-                AddSingle(dialog.FlagNameTextBox.Text.Trim(), dialog.FlagValueTextBox.Text);
-            else if (dialog.Tabs.SelectedIndex == 1)
-                ImportJSON(dialog.JsonTextBox.Text);
         }
 
-        private void AddSingle(string name, string value)
+        private bool AddSingle(string name, string value)
         {
-            FastFlag? entry;
-
-            if (App.FastFlags.GetValue(name) is null)
+            string? previous = App.FastFlags.GetValue(name);
+            if (previous != value)
             {
                 if (!ValidateFlagEntry(name, value))
-                {
-                    ShowAddDialog();
-                    return;
-                }
+                    return false;
 
-                entry = new FastFlag
-                {
-                    // Enabled = true,
-                    Name = name,
-                    Value = value
-                };
+                if (previous != null && Frontend.ShowMessageBox($"Replace the current value of {name}?",
+                    MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                    return false;
 
-                if (!name.Contains(_searchFilter))
-                    ClearSearch();
+                if (!Frontend.ConfirmUnlistedFlags(new[] { name }))
+                    return false;
 
-                _fastFlagList.Add(entry);
-
-                App.FastFlags.SetValue(entry.Name, entry.Value);
+                App.FastFlags.SetValue(name, value);
             }
-            else
+
+            if (FastFlagManager.PresetFlags.Values.Contains(name))
+                TogglePresetsButton.IsChecked = _showPresets = true;
+
+            if (!name.Contains(_searchFilter, StringComparison.CurrentCultureIgnoreCase))
+                ClearSearch(false);
+
+            ReloadList();
+            var entry = _fastFlagList.FirstOrDefault(item => item.Name == name);
+            if (entry != null)
             {
-                Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_AlreadyExists, MessageBoxImage.Information);
-
-                bool refresh = false;
-
-                if (!_showPresets && FastFlagManager.PresetFlags.Values.Contains(name))
-                {
-                    TogglePresetsButton.IsChecked = true;
-                    _showPresets = true;
-                    refresh = true;
-                }
-
-                if (!name.Contains(_searchFilter))
-                {
-                    ClearSearch(false);
-                    refresh = true;
-                }
-
-                if (refresh)
-                    ReloadList();
-
-                entry = _fastFlagList.Where(x => x.Name == name).FirstOrDefault();
+                DataGrid.SelectedItem = entry;
+                DataGrid.ScrollIntoView(entry);
             }
-
-            DataGrid.SelectedItem = entry;
-            DataGrid.ScrollIntoView(entry);
+            return true;
         }
 
-        private void ImportJSON(string json)
+        private bool ImportJSON(string json)
         {
             Dictionary<string, object>? list = null;
 
@@ -214,9 +183,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
                     MessageBoxImage.Error
                 );
 
-                ShowAddDialog();
-
-                return;
+                return false;
             }
 
             if (list.Count > 16)
@@ -228,7 +195,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
                 );
 
                 if (result != MessageBoxResult.Yes)
-                    return;
+                    return false;
             }
 
             var conflictingFlags = App.FastFlags.Prop.Where(x => list.ContainsKey(x.Key)).Select(x => x.Key);
@@ -252,6 +219,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
                 overwriteConflicting = result == MessageBoxResult.Yes;
             }
 
+            var pending = new Dictionary<string, string>();
             foreach (var pair in list)
             {
                 if (App.FastFlags.Prop.ContainsKey(pair.Key) && !overwriteConflicting)
@@ -268,10 +236,20 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
                 if (!ValidateFlagEntry(pair.Key, val))
                     continue;
 
-                App.FastFlags.SetValue(pair.Key, pair.Value);
+                pending[pair.Key] = val;
             }
 
+            if (!Frontend.ConfirmUnlistedFlags(pending.Keys))
+                return false;
+
+            foreach (var pair in pending)
+                App.FastFlags.SetValue(pair.Key, pair.Value);
+
+            if (pending.Keys.Any(FastFlagManager.PresetFlags.Values.Contains))
+                TogglePresetsButton.IsChecked = _showPresets = true;
+
             ClearSearch();
+            return true;
         }
 
         private bool ValidateFlagEntry(string name, string value)
@@ -284,11 +262,11 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
             else if (!name.All(x => char.IsLetterOrDigit(x) || x == '_'))
                 errorMessage = Strings.Menu_FastFlagEditor_InvalidCharacter;
             
-            if (name.EndsWith("_PlaceFilter") || name.EndsWith("_DataCenterFilter"))
+            else if (name.EndsWith("_PlaceFilter") || name.EndsWith("_DataCenterFilter"))
                 errorMessage = !ValidateFilter(name, value) ? Strings.Menu_FastFlagEditor_InvalidPlaceFilter : ""; 
             else if ((name.StartsWith("FInt") || name.StartsWith("DFInt")) && !Int32.TryParse(value, out _))
                 errorMessage = Strings.Menu_FastFlagEditor_InvalidNumberValue;
-            else if ((name.StartsWith("FFlag") || name.StartsWith("DFFlag")) && lowerValue != "true" && lowerValue != "false")
+            else if ((name.StartsWith("FFlag") || name.StartsWith("DFFlag") || name.StartsWith("SFFlag")) && lowerValue != "true" && lowerValue != "false")
                 errorMessage = Strings.Menu_FastFlagEditor_InvalidBoolValue;
             
             if (!String.IsNullOrEmpty(errorMessage))
@@ -302,7 +280,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
 
         private bool ValidateFilter(string name, string value)
         {
-            if(name.StartsWith("FFlag") || name.StartsWith("DFFlag"))
+            if(name.StartsWith("FFlag") || name.StartsWith("DFFlag") || name.StartsWith("SFFlag"))
                 return _boolFilterPattern.IsMatch(value);
             if (name.StartsWith("FInt") || name.StartsWith("DFInt"))
                 return _intFilterPattern.IsMatch(value);
@@ -317,54 +295,39 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
 
         private void DataGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
-            if (e.Row.DataContext is not FastFlag entry)
+            if (e.EditAction != DataGridEditAction.Commit || e.Row.DataContext is not FastFlag entry
+                || e.EditingElement is not TextBox textbox)
                 return;
 
-            if (e.EditingElement is not TextBox textbox)
+            // Column headers are translated. The non-reorderable name column is first.
+            bool rename = e.Column == DataGrid.Columns[0];
+            string oldName = entry.Name;
+            string name = rename ? textbox.Text.Trim() : oldName;
+            string value = rename ? entry.Value : textbox.Text;
+            if (rename)
+                textbox.Text = name;
+
+            if (name == oldName && value == entry.Value)
                 return;
 
-            switch (e.Column.Header)
+            if (rename && App.FastFlags.Prop.ContainsKey(name))
             {
-                case "Name":
-                    string oldName = entry.Name;
-                    string newName = textbox.Text;
-
-                    if (newName == oldName)
-                        return;
-
-                    if (App.FastFlags.GetValue(newName) is not null)
-                    {
-                        Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_AlreadyExists, MessageBoxImage.Information);
-                        e.Cancel = true;
-                        textbox.Text = oldName;
-                        return;
-                    }
-
-                    App.FastFlags.SetValue(oldName, null);
-                    App.FastFlags.SetValue(newName, entry.Value);
-
-                    if (!newName.Contains(_searchFilter))
-                        ClearSearch();
-
-                    entry.Name = newName;
-
-                    break;
-
-                case "Value":
-                    string oldValue = entry.Value;
-                    string newValue = textbox.Text;
-
-                    if (!ValidateFlagEntry(entry.Name, newValue))
-                    {
-                        e.Cancel = true;
-                        textbox.Text = oldValue;
-                        return;
-                    }
-
-                    App.FastFlags.SetValue(entry.Name, newValue);
-
-                    break;
+                Frontend.ShowMessageBox(Strings.Menu_FastFlagEditor_AlreadyExists, MessageBoxImage.Information);
+                textbox.Text = oldName;
+                return;
             }
+
+            if (!ValidateFlagEntry(name, value) || !Frontend.ConfirmUnlistedFlags(new[] { name }))
+            {
+                textbox.Text = rename ? oldName : entry.Value;
+                return;
+            }
+
+            if (rename)
+                App.FastFlags.SetValue(oldName, null);
+
+            App.FastFlags.SetValue(name, value);
+            // Do not rebuild the grid inside a cell transaction. Filtering is reapplied on the next search.
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
@@ -400,7 +363,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
             }
 
             var result = Frontend.ShowMessageBox(
-                $"Remove {ignored.Count} flag(s) that Roblox ignores in the player? They only work in Studio.",
+                $"Remove {ignored.Count} unlisted flag(s)? Roblox Player ignores them. Studio may still use them.",
                 MessageBoxImage.Question,
                 MessageBoxButton.YesNo
             );

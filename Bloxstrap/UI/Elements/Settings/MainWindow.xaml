@@ -12,7 +12,7 @@
              d:DataContext="{d:DesignInstance dmodels:MainWindowViewModel, IsDesignTimeCreatable=True}"
              Title="{x:Static resources:Strings.Menu_Title}"
              MinWidth="960"
-             Width="1040"
+             Width="1140" MinHeight="540" PreviewKeyDown="WindowKeyDown"
              Height="680"
              Background="{DynamicResource RyvenWindowBackgroundBrush}"
              ExtendsContentIntoTitleBar="True"
@@ -21,9 +21,9 @@
              Closing="WpfUiWindow_Closing"
              Closed="WpfUiWindow_Closed">
     <base:WpfUiWindow.Resources>
-        <!-- rail tile: icon over a short label, the open page gets an accent-tinted tile -->
+        <!-- rail tile: icon beside a label, the open page gets an accent-tinted tile -->
         <Style x:Key="RailItem" TargetType="{x:Type ui:NavigationItem}">
-            <Setter Property="Width" Value="72" />
+            <Setter Property="Width" Value="188" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Cursor" Value="Hand" />
             <!-- the label lives in the template, so name the tile for screen readers -->
@@ -34,11 +34,11 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ui:NavigationItem}">
-                        <Border x:Name="Tile" Padding="4,7,4,6" CornerRadius="10" Background="Transparent">
-                            <StackPanel>
+                        <Border x:Name="Tile" Padding="12,10" CornerRadius="10" Background="Transparent">
+                            <DockPanel>
                                 <ui:SymbolIcon x:Name="Glyph" Symbol="{TemplateBinding Icon}" FontSize="20" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="Label" Margin="0,4,0,0" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
-                            </StackPanel>
+                                <TextBlock x:Name="Label" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -67,7 +67,7 @@
     <!-- painted here because WPF UI forces the window itself to #202020 when Mica is off -->
     <Grid Background="{DynamicResource RyvenWindowBackgroundBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="92" />
+            <ColumnDefinition Width="216" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -93,7 +93,15 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Image Grid.Row="0" Width="34" Height="34" Margin="0,16,0,12" HorizontalAlignment="Center" Source="pack://application:,,,/App.ico" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel Margin="14,20,14,12">
+                    <StackPanel Orientation="Horizontal" Margin="6,0,0,18">
+                        <Image Width="32" Height="32" Source="pack://application:,,,/App.ico" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="23" FontWeight="SemiBold" Text="Ryven" />
+                    </StackPanel>
+                    <ui:TextBox x:Name="PageSearch" Icon="Search32" PlaceholderText="Find page   Ctrl+K" ToolTip="Use ↑ or ↓ to focus a result, Enter to open, Esc to clear."
+                                AutomationProperties.Name="Find settings page" TextChanged="FilterPages" />
+                    <TextBlock x:Name="NoPages" Margin="6,10,0,0" Visibility="Collapsed" Text="No matching pages" />
+                </StackPanel>
                 <ui:NavigationStore x:Name="RootNavigation" Grid.Row="1" Width="Auto" Frame="{Binding ElementName=RootFrame}" SelectedPageIndex="0">
                     <ui:NavigationStore.Template>
                         <ControlTemplate TargetType="{x:Type ui:NavigationStore}">
@@ -102,7 +110,7 @@
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Hidden" Focusable="False">
+                                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False">
                                     <ItemsControl ItemsSource="{TemplateBinding Items}" Focusable="False" KeyboardNavigation.DirectionalNavigation="Contained" HorizontalAlignment="Center" />
                                 </ScrollViewer>
                                 <ItemsControl Grid.Row="1" Margin="0,8,0,12" ItemsSource="{TemplateBinding Footer}" Focusable="False" KeyboardNavigation.DirectionalNavigation="Contained" HorizontalAlignment="Center" />
@@ -125,7 +133,7 @@
                         <ui:NavigationItem Content="{x:Static resources:Strings.Menu_FastFlagEditor_Title}" PageType="{x:Type pages:FastFlagEditorPage}" Tag="fastflageditor" Visibility="Collapsed" />
                     </ui:NavigationStore.Items>
                     <ui:NavigationStore.Footer>
-                        <ui:NavigationItem Content="Ryven" PageType="{x:Type pages:BloxstrapPage}" Icon="Settings24" Tag="shortcuts" />
+                        <ui:NavigationItem Content="Ryven" PageType="{x:Type pages:BloxstrapPage}" Icon="Settings24" Tag="ryven" />
                         <ui:NavigationItem Content="{x:Static resources:Strings.Menu_About_Title}" Icon="Info24" Command="{Binding OpenAboutCommand, Mode=OneTime}" />
                     </ui:NavigationStore.Footer>
                 </ui:NavigationStore>
@@ -133,7 +141,7 @@
         </Border>
 
         <!-- page content, with the save controls docked under it on the right -->
-        <Grid Grid.Column="1" Margin="40,40,12,0">
+        <Grid Grid.Column="1" Margin="26,44,10,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -142,17 +150,13 @@
             <ui:Breadcrumb Grid.Row="0" Margin="0,0,0,14" FontSize="30" FontWeight="SemiBold" Navigation="{Binding ElementName=RootNavigation}" />
             <Frame x:Name="RootFrame" Grid.Row="1" />
 
-            <Border x:Name="RootStatusBar" Grid.Row="2" Margin="0,12,16,16" Padding="16,10,10,10" HorizontalAlignment="Right" CornerRadius="12" Background="{DynamicResource RyvenChipBrush}" BorderBrush="{DynamicResource RyvenChipBorderBrush}" BorderThickness="1">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.35" Color="Black" />
-                </Border.Effect>
-                <StackPanel Orientation="Horizontal">
-                    <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding TestModeEnabled, Mode=TwoWay}" />
-                    <TextBlock Margin="10,0,20,0" Text="{x:Static resources:Strings.Menu_TestMode}" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <Rectangle Width="1" Margin="0,4,12,4" Fill="{DynamicResource RyvenDividerBrush}" />
-                    <ui:Button Appearance="Transparent" Content="{x:Static resources:Strings.Common_Close}" Command="{Binding CloseWindowCommand, Mode=OneWay}" />
-                    <ui:Button Margin="6,0,0,0" MinWidth="96" Content="{x:Static resources:Strings.Menu_Save}" Appearance="Primary" Command="{Binding SaveSettingsCommand, Mode=OneWay}" />
-                </StackPanel>
+            <Border x:Name="RootStatusBar" Grid.Row="2" Margin="0,12,16,16" Padding="16,10,10,10" CornerRadius="12" Background="{DynamicResource RyvenChipBrush}" BorderBrush="{DynamicResource RyvenChipBorderBrush}" BorderThickness="1">
+                <DockPanel>
+                    <ui:Button x:Name="SaveButton" DockPanel.Dock="Right" Margin="6,0,0,0" MinWidth="96" ToolTip="Ctrl+S" AutomationProperties.AcceleratorKey="Ctrl+S" Content="{x:Static resources:Strings.Menu_Save}" Appearance="Primary" Command="{Binding SaveSettingsCommand, Mode=OneWay}" />
+                    <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Content="{x:Static resources:Strings.Common_Close}" Command="{Binding CloseWindowCommand, Mode=OneWay}" />
+                    <ui:ToggleSwitch VerticalAlignment="Center" AutomationProperties.Name="{x:Static resources:Strings.Menu_TestMode}" IsChecked="{Binding TestModeEnabled, Mode=TwoWay}" />
+                    <TextBlock Margin="10,0,12,0" Text="{x:Static resources:Strings.Menu_TestMode}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DockPanel>
             </Border>
         </Grid>
     </Grid>
