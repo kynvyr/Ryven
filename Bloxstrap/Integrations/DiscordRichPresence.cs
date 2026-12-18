@@ -6,7 +6,7 @@ namespace Bloxstrap.Integrations
 {
     public class DiscordRichPresence : IDisposable
     {
-        private readonly DiscordRpcClient _rpcClient = new("1005469189907173486");
+        private readonly DiscordRpcClient _rpcClient = new("1583432374295994378");
         private readonly ActivityWatcher _activityWatcher;
         private readonly Queue<Message> _messageQueue = new();
 
@@ -336,9 +336,9 @@ namespace Bloxstrap.Integrations
                 return true;
             }
 
-            string icon = "roblox";
-            string smallImageText = "Roblox";
-            string smallImage = "roblox";
+            const string icon = "ryven";
+            string smallImageText = "Ryven";
+            string smallImage = "ryven";
             
 
             var activity = _activityWatcher.Data;
@@ -370,7 +370,8 @@ namespace Bloxstrap.Integrations
 
             var universeDetails = activity.UniverseDetails!;
 
-            icon = universeDetails.Thumbnail.ImageUrl!;
+            smallImage = universeDetails.Thumbnail.ImageUrl ?? icon;
+            smallImageText = universeDetails.Data.Name;
 
             if (App.Settings.Prop.ShowAccountOnRichPresence)
             {
@@ -407,7 +408,7 @@ namespace Bloxstrap.Integrations
                 Assets = new Assets
                 {
                     LargeImageKey = icon,
-                    LargeImageText = universeDetails.Data.Name,
+                    LargeImageText = "Ryven",
                     SmallImageKey = smallImage,
                     SmallImageText = smallImageText
                 }
