@@ -27,6 +27,8 @@ namespace Bloxstrap.Models.Persistable
         // integration configuration
         public bool EnableActivityTracking { get; set; } = true;
         public bool UseDiscordRichPresence { get; set; } = true;
+        public bool DiscordNativeInvites { get; set; } = true;
+        public bool DiscordAskToJoin { get; set; }
         public bool HideRPCButtons { get; set; } = true;
         public bool ShowAccountOnRichPresence { get; set; } = false;
         public bool ShowServerDetails { get; set; } = false;

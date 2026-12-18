@@ -12,6 +12,8 @@ namespace Bloxstrap
 {
     public class LaunchSettings
     {
+        public LaunchFlag DiscordJoinFlag { get; } = new("discordjoin");
+
         public LaunchFlag MenuFlag                  { get; } = new("preferences,menu,settings");
 
         public LaunchFlag WatcherFlag               { get; } = new("watcher");

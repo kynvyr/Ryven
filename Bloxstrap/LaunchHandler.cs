@@ -49,6 +49,8 @@ namespace Bloxstrap
                 App.Logger.WriteLine(LOG_IDENT, "Opening uninstaller");
                 LaunchUninstaller();
             }
+            else if (App.LaunchSettings.DiscordJoinFlag.Active)
+                _ = Integrations.DiscordInvites.ReceiveAsync();
             else if (App.LaunchSettings.MenuFlag.Active)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Opening settings");

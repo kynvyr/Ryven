@@ -235,6 +235,7 @@ namespace Bloxstrap
                 }
             }
 
+            WindowsRegistry.Unregister(Integrations.DiscordInvites.Protocol);
             string robloxFolder = Path.Combine(Paths.LocalAppData, "Roblox");
             bool playerStillInstalled = true;
             bool studioStillInstalled = true;

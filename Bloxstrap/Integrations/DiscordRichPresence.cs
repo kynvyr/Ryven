@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using Bloxstrap.Models.RobloxApi;
 using DiscordRPC;
 
@@ -6,7 +6,7 @@ namespace Bloxstrap.Integrations
 {
     public class DiscordRichPresence : IDisposable
     {
-        private readonly DiscordRpcClient _rpcClient = new("1583432374295994378");
+        private readonly DiscordRpcClient _rpcClient = new(DiscordInvites.ClientId);
         private readonly ActivityWatcher _activityWatcher;
         private readonly Queue<Message> _messageQueue = new();
 
@@ -19,7 +19,13 @@ namespace Bloxstrap.Integrations
         private ulong? _largeImgBeingFetched = null;
         private CancellationTokenSource? _fetchThumbnailsToken;
 
-        private bool _visible = true;
+        private volatile bool _visible = true;
+        private readonly object _gate = new();
+        private CancellationTokenSource? _session;
+        private bool _disposed;
+        private int _prompting;
+        private long _lastRequest;
+        private readonly bool _native;
 
         public DiscordRichPresence(ActivityWatcher activityWatcher)
         {
@@ -27,9 +33,13 @@ namespace Bloxstrap.Integrations
 
             _activityWatcher = activityWatcher;
 
-            _activityWatcher.OnGameJoin += (_, _) => Task.Run(() => SetCurrentGame());
-            _activityWatcher.OnGameLeave += (_, _) => Task.Run(() => SetCurrentGame());
-            _activityWatcher.OnRPCMessage += (_, message) => ProcessRPCMessage(message);
+            _activityWatcher.OnGameJoin += (_, _) => ChangeGame();
+            _activityWatcher.OnGameLeave += (_, _) => ChangeGame();
+            _activityWatcher.OnRPCMessage += (_, message) =>
+            {
+                lock (_gate)
+                    if (!_disposed) ProcessRPCMessage(message);
+            };
 
             _rpcClient.OnReady += (_, e) =>
                 App.Logger.WriteLine(LOG_IDENT, $"Received ready from user {e.User} ({e.User.ID})");
@@ -50,7 +60,13 @@ namespace Bloxstrap.Integrations
             _rpcClient.OnClose += (_, e) =>
                 App.Logger.WriteLine(LOG_IDENT, $"Lost connection to Discord RPC - {e.Reason} ({e.Code})");
 
+            _native = DiscordInvites.Register(_rpcClient);
+            _rpcClient.OnJoin += (_, e) => Task.Run(() => DiscordInvites.Open(e.Secret));
+            _rpcClient.OnJoinRequested += (sender, e) => _ = AnswerAsync(e);
+            _rpcClient.OnSubscribe += (_, e) => App.Logger.WriteLine(LOG_IDENT, $"Subscribed to {e.Event}");
             _rpcClient.Initialize();
+            if (_native)
+                _rpcClient.Subscribe(EventType.Join | EventType.JoinRequest);
         }
 
         public void ProcessRPCMessage(Message message, bool implicitUpdate = true)
@@ -71,7 +87,8 @@ namespace Bloxstrap.Integrations
 
             if (message.Command == "SetLaunchData")
             {
-                _currentPresence.Buttons = GetButtons();
+                // Never attach game-provided launch data to a public invite.
+                return;
             }
             else if (message.Command == "SetRichPresence")
             {
@@ -118,7 +135,7 @@ namespace Bloxstrap.Integrations
                 AddToThumbnailCache((ulong)smallImg, smallUrl);
                 AddToThumbnailCache((ulong)largeImg, largeUrl);
 
-                if (_currentPresence != null)
+                if (!token.IsCancellationRequested && _currentPresence != null)
                 {
                     _currentPresence.Assets.SmallImageKey = smallUrl;
                     _currentPresence.Assets.LargeImageKey = largeUrl;
@@ -136,7 +153,7 @@ namespace Bloxstrap.Integrations
 
                 AddToThumbnailCache((ulong)smallImg, url);
 
-                if (_currentPresence != null)
+                if (!token.IsCancellationRequested && _currentPresence != null)
                     _currentPresence.Assets.SmallImageKey = url;
             }
             else if (largeImg != null)
@@ -151,7 +168,7 @@ namespace Bloxstrap.Integrations
 
                 AddToThumbnailCache((ulong)largeImg, url);
 
-                if (_currentPresence != null)
+                if (!token.IsCancellationRequested && _currentPresence != null)
                     _currentPresence.Assets.LargeImageKey = url;
             }
 
@@ -305,7 +322,7 @@ namespace Bloxstrap.Integrations
             if (_smallImgBeingFetched != null || _largeImgBeingFetched != null)
             {
                 _fetchThumbnailsToken = new CancellationTokenSource();
-                Task.Run(() => UpdatePresenceIconsAsync(_smallImgBeingFetched, _largeImgBeingFetched, implicitUpdate, _fetchThumbnailsToken.Token));
+                _ = UpdatePresenceIconsAsync(_smallImgBeingFetched, _largeImgBeingFetched, implicitUpdate, _fetchThumbnailsToken.Token);
             }
         }
 
@@ -321,27 +338,36 @@ namespace Bloxstrap.Integrations
                 _rpcClient.ClearPresence();
         }
 
-        public async Task<bool> SetCurrentGame()
+        private void ChangeGame()
+        {
+            lock (_gate)
+            {
+                if (_disposed) return;
+                _session?.Cancel();
+                _session?.Dispose();
+                _session = null;
+                _fetchThumbnailsToken?.Cancel();
+                _smallImgBeingFetched = _largeImgBeingFetched = null;
+                _currentPresence = _originalPresence = null;
+                _messageQueue.Clear();
+                _rpcClient.ClearPresence();
+                if (!_activityWatcher.InGame) return;
+                _session = new();
+                var token = _session.Token;
+                var activity = _activityWatcher.Data;
+                _ = Task.Run(async () =>
+                {
+                    try { await SetCurrentGame(activity, token); }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+                    catch (Exception ex) { App.Logger.WriteException(nameof(ChangeGame), ex); }
+                });
+            }
+        }
+
+        private async Task<bool> SetCurrentGame(ActivityData activity, CancellationToken token)
         {
             const string LOG_IDENT = "DiscordRichPresence::SetCurrentGame";
-            
-            if (!_activityWatcher.InGame)
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Not in game, clearing presence");
-
-                _currentPresence = _originalPresence =  null;
-                _messageQueue.Clear();
-
-                UpdatePresence();
-                return true;
-            }
-
             const string icon = "ryven";
-            string smallImageText = "Ryven";
-            string smallImage = "ryven";
-            
-
-            var activity = _activityWatcher.Data;
             long placeId = activity.PlaceId;
 
             App.Logger.WriteLine(LOG_IDENT, $"Setting presence for Place ID {placeId}");
@@ -370,8 +396,8 @@ namespace Bloxstrap.Integrations
 
             var universeDetails = activity.UniverseDetails!;
 
-            smallImage = universeDetails.Thumbnail.ImageUrl ?? icon;
-            smallImageText = universeDetails.Data.Name;
+            string smallImage = universeDetails.Thumbnail.ImageUrl ?? icon;
+            string smallImageText = universeDetails.Data.Name;
 
             if (App.Settings.Prop.ShowAccountOnRichPresence)
             {
@@ -381,7 +407,7 @@ namespace Bloxstrap.Integrations
                 smallImageText = $"Playing on {userDetails.Data.DisplayName} (@{userDetails.Data.Name})"; // i.e. "axell (@Axelan_se)"
             }
 
-            if (!_activityWatcher.InGame || placeId != activity.PlaceId)
+            if (token.IsCancellationRequested || !_activityWatcher.InGame || activity != _activityWatcher.Data)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Aborting presence set because game activity has changed");
                 return false;
@@ -399,12 +425,11 @@ namespace Bloxstrap.Integrations
             if (universeName.Length < 2)
                 universeName = $"{universeName}\x2800\x2800\x2800";
 
-            _currentPresence = new DiscordRPC.RichPresence
+            var presence = new DiscordRPC.RichPresence
             {
                 Details = universeName,
                 State = status,
                 Timestamps = new Timestamps { Start = timeStarted.ToUniversalTime() },
-                Buttons = GetButtons(),
                 Assets = new Assets
                 {
                     LargeImageKey = icon,
@@ -414,52 +439,77 @@ namespace Bloxstrap.Integrations
                 }
             };
 
-            // this is used for configuration from BloxstrapRPC
-            _originalPresence = _currentPresence.Clone();
-
-            if (_messageQueue.Any())
+            lock (_gate)
             {
-                App.Logger.WriteLine(LOG_IDENT, "Processing queued messages");
-                ProcessRPCMessage(_messageQueue.Dequeue(), false);
+                if (token.IsCancellationRequested || activity != _activityWatcher.Data || !_activityWatcher.InGame) return false;
+                PublicSession.Apply(presence, activity, null, !App.Settings.Prop.HideRPCButtons,
+                    App.Settings.Prop.DiscordAskToJoin, _native && App.Settings.Prop.DiscordNativeInvites);
+                _currentPresence = presence;
+                _originalPresence = presence.Clone();
+                while (_messageQueue.TryDequeue(out var next)) ProcessRPCMessage(next, false);
+                UpdatePresence();
             }
-            
-            UpdatePresence();
-
+            if (PublicSession.From(activity) is PublicSession session)
+                await RefreshAsync(activity, session, presence, token);
             return true;
         }
 
-        public Button[] GetButtons()
+        private async Task RefreshAsync(ActivityData activity, PublicSession session, DiscordRPC.RichPresence presence, CancellationToken token)
         {
-            var buttons = new List<Button>();
-
-            var data = _activityWatcher.Data;
-
-            if (!App.Settings.Prop.HideRPCButtons)
+            while (!token.IsCancellationRequested)
             {
-                bool show = false;
-
-                if (data.ServerType == ServerType.Public)
-                    show = true;
-                else if (data.ServerType == ServerType.Reserved && !String.IsNullOrEmpty(data.RPCLaunchData))
-                    show = true;
-
-                if (show)
+                GameServer? stats = null;
+                int delay = 45;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(25));
+                try { stats = await session.FindAsync(App.HttpClient, timeout.Token); }
+                catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
                 {
-                    buttons.Add(new Button
+                    if (token.IsCancellationRequested) return;
+                    delay = 120;
+                    App.Logger.WriteLine(nameof(RefreshAsync), $"Count unavailable ({ex.GetType().Name})");
+                }
+                lock (_gate)
+                {
+                    if (token.IsCancellationRequested || activity != _activityWatcher.Data || presence != _currentPresence) return;
+                    PublicSession.Apply(presence, activity, stats, !App.Settings.Prop.HideRPCButtons,
+                        App.Settings.Prop.DiscordAskToJoin, _native && App.Settings.Prop.DiscordNativeInvites);
+                    App.Logger.WriteLine(nameof(RefreshAsync), stats == null ? "No matching public server" :
+                        $"Population {stats.Playing}/{stats.MaxPlayers}, invites {presence.Secrets != null}");
+                    UpdatePresence();
+                }
+                await Task.Delay(TimeSpan.FromSeconds(delay), token);
+            }
+        }
+
+        private async Task AnswerAsync(DiscordRPC.Message.JoinRequestMessage request)
+        {
+            long now = Environment.TickCount64;
+            var current = _currentPresence;
+            bool approve = false;
+            try
+            {
+                if (_visible && current?.Secrets?.JoinSecret != null && !App.Settings.Prop.HideRPCButtons
+                    && now - Interlocked.Read(ref _lastRequest) > 5000 && Interlocked.Exchange(ref _prompting, 1) == 0)
+                {
+                    try
                     {
-                        Label = "Join server",
-                        Url = data.GetInviteDeeplink()
-                    });
+                        Interlocked.Exchange(ref _lastRequest, now);
+                        approve = await Task.Run(() => MessageBox.Show(
+                            $"Allow Discord user @{request.User.Username} to join your current Roblox server?",
+                            "Ryven — Join request", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+                            == MessageBoxResult.Yes);
+                    }
+                    finally { Interlocked.Exchange(ref _prompting, 0); }
+                }
+                lock (_gate)
+                {
+                    if (!_disposed && Environment.TickCount64 - now < 29000)
+                        _rpcClient.Respond(request, approve && _visible && current == _currentPresence &&
+                            current?.Secrets?.JoinSecret != null && _activityWatcher.InGame && !App.Settings.Prop.HideRPCButtons);
                 }
             }
-
-            buttons.Add(new Button
-            {
-                Label = "See game page",
-                Url = $"https://www.roblox.com/games/{data.PlaceId}"
-            });
-
-            return buttons.ToArray();
+            catch (Exception ex) { App.Logger.WriteLine(nameof(AnswerAsync), ex.GetType().Name); }
         }
 
         public void UpdatePresence()
@@ -482,7 +532,16 @@ namespace Bloxstrap.Integrations
         public void Dispose()
         {
             App.Logger.WriteLine("DiscordRichPresence::Dispose", "Cleaning up Discord RPC and Presence");
-            _rpcClient.ClearPresence();
+            lock (_gate)
+            {
+                _disposed = true;
+                _session?.Cancel();
+                _session?.Dispose();
+                _session = null;
+                _fetchThumbnailsToken?.Cancel();
+                _smallImgBeingFetched = _largeImgBeingFetched = null;
+                _rpcClient.ClearPresence();
+            }
             _rpcClient.Dispose();
             GC.SuppressFinalize(this);
         }

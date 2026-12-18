@@ -119,6 +119,26 @@ namespace Bloxstrap.UI.ViewModels.Settings
             set => App.Settings.Prop.HideRPCButtons = !value;
         }
 
+        public bool DiscordNativeInvites
+        {
+            get => App.Settings.Prop.DiscordNativeInvites;
+            set
+            {
+                App.Settings.Prop.DiscordNativeInvites = value;
+                if (!value)
+                {
+                    DiscordAskToJoin = false;
+                    OnPropertyChanged(nameof(DiscordAskToJoin));
+                }
+            }
+        }
+
+        public bool DiscordAskToJoin
+        {
+            get => App.Settings.Prop.DiscordAskToJoin;
+            set => App.Settings.Prop.DiscordAskToJoin = value;
+        }
+
         public bool DiscordAccountOnProfile
         {
             get => App.Settings.Prop.ShowAccountOnRichPresence;

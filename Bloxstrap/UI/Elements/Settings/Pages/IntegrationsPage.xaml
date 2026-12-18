@@ -60,10 +60,22 @@
         </controls:OptionControl>
 
         <controls:OptionControl 
-            Header="{x:Static resources:Strings.Menu_Integrations_AllowActivityJoining_Title}" 
+            x:Name="AllowJoining" Header="{x:Static resources:Strings.Menu_Integrations_AllowActivityJoining_Title}"
             Description="{x:Static resources:Strings.Menu_Integrations_AllowActivityJoining_Description}"
             IsEnabled="{Binding InnerContent.IsChecked, ElementName=DiscordActivityOption, Mode=OneWay}">
             <ui:ToggleSwitch IsChecked="{Binding DiscordActivityJoinEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Native Discord invites" x:Name="NativeInvites"
+            Description="Use Discord invites for public servers with a known player count. Turn off to use a Roblox web link instead."
+            IsEnabled="{Binding InnerContent.IsChecked, ElementName=AllowJoining}">
+            <ui:ToggleSwitch IsChecked="{Binding DiscordNativeInvites, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Ask to Join"
+            Description="Require a Discord request instead of a direct link. Applies to new requests for public servers. Restart Roblox to apply."
+            IsEnabled="{Binding InnerContent.IsChecked, ElementName=NativeInvites}">
+            <ui:ToggleSwitch IsChecked="{Binding DiscordAskToJoin, Mode=TwoWay}" />
         </controls:OptionControl>
 
         <controls:OptionControl 
