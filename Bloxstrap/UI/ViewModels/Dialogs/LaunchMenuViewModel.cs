@@ -8,7 +8,7 @@ namespace Bloxstrap.UI.ViewModels.Installer
 {
     internal class LaunchMenuViewModel : NotifyPropertyChangedViewModel
     {
-        public int MaxNews => 2;
+        public int MaxNews => 5;
 
         public Visibility NewsPanelVisible { get; set; }
 
@@ -34,16 +34,6 @@ namespace Bloxstrap.UI.ViewModels.Installer
         public void RaiseNewsLoaded()
         {
             OnPropertyChanged(nameof(Newsfeed));
-            ShowNews();
-        }
-
-        private async void ShowNews()
-        {
-            // this is pretty gross
-            // essentially when WPF loads an image it likes to render
-            // it supermassively for a split second so we have this brief
-            // delay + fade in to try and mitigate that from visibly showing
-            await Task.Delay(250);
             NewsVisible = Visibility.Visible;
             OnPropertyChanged(nameof(NewsVisible));
         }

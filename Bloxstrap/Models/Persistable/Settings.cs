@@ -40,7 +40,11 @@ namespace Bloxstrap.Models.Persistable
         public HashSet<string> LibraryFavorites
         {
             get => _libraryFavorites;
-            set => _libraryFavorites = value ?? new();
+            set
+            {
+                _libraryFavorites = value ?? new();
+                _libraryFavorites.RemoveWhere(key => key?.StartsWith("skyboxes/", StringComparison.Ordinal) == true);
+            }
         }
 
         /// <summary>Launcher colour theme from the Library, stored whole so it works offline. Null is Ryven purple.</summary>
@@ -48,6 +52,25 @@ namespace Bloxstrap.Models.Persistable
 
         /// <summary>Roblox frame rate cap written before each launch. 0 leaves Roblox's own setting alone.</summary>
         public int FramerateCap { get; set; } = 0;
+
+        private ObservableCollection<GameProfile> _games = new();
+        public ObservableCollection<GameProfile> Games
+        {
+            get => _games;
+            set => _games = new((value ?? new()).Where(g => g != null && g.PlaceId > 0)
+                .DistinctBy(g => g.PlaceId));
+        }
+
+        public int Landscape { get; set; }
+        public int InterfaceFont { get; set; }
+        public bool ReduceMotion { get; set; }
+
+        private ObservableCollection<GraphicsProfiles.Preset> _graphicsPresets = new();
+        public ObservableCollection<GraphicsProfiles.Preset> GraphicsPresets
+        {
+            get => _graphicsPresets;
+            set => _graphicsPresets = new((value ?? new()).Where(p => p != null && !String.IsNullOrWhiteSpace(p.Name)));
+        }
 
         /// <summary>Offer to rejoin the last server (or switch account) after Roblox closes.</summary>
         public bool ShowRejoinPrompt { get; set; } = true;

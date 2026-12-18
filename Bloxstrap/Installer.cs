@@ -308,7 +308,13 @@ namespace Bloxstrap
                     () => Directory.Delete(Paths.Modifications, true),
                     () => Directory.Delete(Paths.Logs, true),
 
-                    () => File.Delete(App.Settings.FileLocation)
+                    () => File.Delete(App.Settings.FileLocation),
+                    () => File.Delete(ServerRegions.FileName),
+                    () => File.Delete(Path.Combine(Paths.Base, "Backups", "PreviousFPS.txt")),
+                    () => File.Delete(App.Settings.PreviousFile!),
+                    () => File.Delete(App.FastFlags.PreviousFile!),
+                    () => File.Delete(App.Settings.PreviousFile + ".damaged"),
+                    () => File.Delete(App.FastFlags.PreviousFile + ".damaged")
                 });
             }
 

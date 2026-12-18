@@ -13,7 +13,7 @@
         Title="Ryven"
         MinWidth="0"
         MinHeight="0"
-        Height="460"
+        Height="498"
         SizeToContent="Width"
         ResizeMode="NoResize"
         Background="{DynamicResource RyvenWindowBackgroundBrush}"
@@ -22,11 +22,35 @@
         WindowStartupLocation="CenterScreen">
     <base:WpfUiWindow.Resources>
         <Style x:Key="LaunchCard" TargetType="Border">
-            <Setter Property="Padding" Value="14,12" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="18,15" />
+            <Setter Property="CornerRadius" Value="15" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Background" Value="{DynamicResource RyvenChipBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource RyvenChipBorderBrush}" />
+        </Style>
+        <Style TargetType="Button" x:Key="Quick">
+            <EventSetter Event="MouseEnter" Handler="TileHover"/>
+            <EventSetter Event="MouseLeave" Handler="TileHover"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Tile" Padding="14,14" CornerRadius="14" BorderThickness="1"
+                                Background="{DynamicResource RyvenChipBrush}" BorderBrush="{DynamicResource RyvenChipBorderBrush}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Tile" Property="Opacity" Value=".72"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </base:WpfUiWindow.Resources>
 
@@ -36,51 +60,76 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
+        <ui:TitleBar Grid.ColumnSpan="2" VerticalAlignment="Top" Panel.ZIndex="5" Padding="8" ShowMinimize="False" ShowMaximize="False" Title="Ryven" Icon="pack://application:,,,/App.ico" CanMaximize="False" KeyboardNavigation.TabNavigation="None" />
+
         <!-- launcher -->
-        <Grid Grid.Column="0" Width="440" Background="{DynamicResource RyvenSidebarBrush}">
+        <Grid Grid.Column="0" Width="536" Background="{DynamicResource RyvenWindowBackgroundBrush}">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="32" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <ui:TitleBar Grid.Row="0" Padding="8" ShowMinimize="False" ShowMaximize="False" Title="Ryven" Icon="pack://application:,,,/App.ico" CanMaximize="False" KeyboardNavigation.TabNavigation="None" />
 
-            <StackPanel Grid.Row="1" Margin="0,18,0,26" HorizontalAlignment="Center">
-                <Image x:Name="Logo" MaxWidth="200" Source="pack://application:,,,/Resources/WordmarkDark.png" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="The better way to launch Roblox" />
-            </StackPanel>
 
-            <StackPanel Grid.Row="2" Margin="32,0">
-                <Border Style="{StaticResource LaunchCard}">
+            <Grid Grid.Row="1" Margin="20,5,20,12" Height="204">
+                <controls:Horizon IsHitTestVisible="False"/>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="24,0,0,0">
+                    <Image Width="164" HorizontalAlignment="Left" Source="pack://application:,,,/Resources/WordmarkDark.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock x:Name="Profile" Foreground="#EEE8FF" Margin="1,9,0,18" FontSize="13"/>
+                    <Button Style="{StaticResource PlayAction}" Command="{Binding LaunchRobloxCommand}" Content="Play Roblox"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="2" Margin="20,0">
+                <Grid Height="94">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource Quick}" Command="{Binding LaunchRobloxStudioCommand}" AutomationProperties.Name="Launch Roblox Studio">
+                        <StackPanel>
+                            <Image HorizontalAlignment="Left" Width="24" Height="24" Source="pack://application:,,,/Resources/RobloxStudio.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock Text="Open Studio" FontWeight="SemiBold" FontSize="15" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Quick}" Grid.Column="2" Command="{Binding FindServerCommand}" AutomationProperties.Name="Find a server by ping">
+                        <StackPanel>
+                            <ui:SymbolIcon HorizontalAlignment="Left" Symbol="Globe24" FontSize="24" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                            <TextBlock Text="Find server" FontWeight="SemiBold" FontSize="15" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="4" Style="{StaticResource Quick}" Command="{Binding LaunchSettingsCommand}" AutomationProperties.Name="Dashboard and settings">
+                        <StackPanel>
+                            <ui:SymbolIcon HorizontalAlignment="Left" Symbol="Settings24" FontSize="24" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                            <TextBlock Text="Settings" FontWeight="SemiBold" FontSize="15" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Border Margin="0,12,0,0" Style="{StaticResource LaunchCard}" Padding="15,13">
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Image Grid.Column="0" Source="pack://application:,,,/Resources/RobloxPlayer.png" Width="36" RenderOptions.BitmapScalingMode="HighQuality" />
-                        <TextBlock Grid.Column="1" Margin="12,0,0,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Text="{x:Static resources:Strings.Common_RobloxPlayer}" />
-                        <ui:Button Grid.Column="2" MinWidth="104" Icon="Play28" IconFilled="True" Appearance="Primary" Command="{Binding LaunchRobloxCommand, Mode=OneTime}">Launch</ui:Button>
+                        <DockPanel x:Name="Shortcuts">
+                            <ui:Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Play" Click="StartGame" Icon="Play28" Margin="12,0,0,0"/>
+                            <ui:Button DockPanel.Dock="Right" Content="Servers" Click="GameServers" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            <ComboBox x:Name="Linked" AutomationProperties.Name="Game shortcut">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" MaxWidth="210" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding PresetName}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </DockPanel>
+                        <DockPanel x:Name="Empty" Visibility="Collapsed" MinHeight="50">
+                            <ui:Button DockPanel.Dock="Right" Content="Set up" Command="{Binding LaunchSettingsCommand}" VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="My games" FontWeight="SemiBold" FontSize="15"/>
+                                <TextBlock Text="Link a game to a graphics preset for one-click play." TextWrapping="Wrap" Margin="0,3,8,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                            </StackPanel>
+                        </DockPanel>
                     </Grid>
                 </Border>
-
-                <Border Margin="0,10,0,0" Style="{StaticResource LaunchCard}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Image Grid.Column="0" Source="pack://application:,,,/Resources/RobloxStudio.png" Width="36" RenderOptions.BitmapScalingMode="HighQuality" />
-                        <TextBlock Grid.Column="1" Margin="12,0,0,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Text="{x:Static resources:Strings.Common_RobloxStudio}" />
-                        <ui:Button Grid.Column="2" MinWidth="104" Icon="Play28" IconFilled="True" Command="{Binding LaunchRobloxStudioCommand, Mode=OneTime}">Launch</ui:Button>
-                    </Grid>
-                </Border>
-
-                <ui:Button Margin="0,10,0,0" HorizontalAlignment="Stretch" Icon="Globe24" Content="Find a server by ping" Command="{Binding FindServerCommand, Mode=OneTime}" />
-                <ui:Button Margin="0,6,0,0" HorizontalAlignment="Stretch" Appearance="Transparent" Icon="Settings24" Content="{x:Static resources:Strings.Common_Settings}" Command="{Binding LaunchSettingsCommand, Mode=OneTime}" />
             </StackPanel>
 
             <Border Grid.Row="3" Padding="20,10" Background="{DynamicResource RyvenFooterBrush}" BorderBrush="{DynamicResource RyvenDividerBrush}" BorderThickness="0,1,0,0">
@@ -110,40 +159,66 @@
         </Grid>
 
         <!-- news -->
-        <DockPanel Grid.Column="1" Width="290" Margin="20,44,20,16" Visibility="{Binding NewsPanelVisible, Mode=OneTime}">
-            <TextBlock DockPanel.Dock="Top" Text="{x:Static resources:Strings.LaunchMenu_News_WhatsNew}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,12" />
+        <DockPanel Grid.Column="1" Width="308" Margin="8,39,20,16" Visibility="{Binding NewsPanelVisible, Mode=OneTime}">
+            <TextBlock DockPanel.Dock="Top" Text="{x:Static resources:Strings.LaunchMenu_News_WhatsNew}" FontSize="21" FontWeight="SemiBold" Margin="2,0,0,12" />
             <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" FontSize="12" Visibility="{Binding NewsVisible, Mode=OneWay}">
                 <Hyperlink Command="{Binding LaunchNewsCommand, Mode=OneTime}">
                     <TextBlock Text="{x:Static resources:Strings.LaunchMenu_News_More}" />
                 </Hyperlink>
             </TextBlock>
+            <StackPanel x:Name="NewsState" DockPanel.Dock="Top">
+                <TextBlock x:Name="NewsMessage" TextWrapping="Wrap" Text="Loading updates…" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                <ui:Button x:Name="Retry" Content="Try again" Margin="0,12,0,0" Visibility="Collapsed" Click="RetryNews"/>
+            </StackPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding NewsVisible, Mode=OneWay}">
                 <ItemsControl ItemsSource="{Binding Newsfeed, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="0,0,0,8" Style="{StaticResource LaunchCard}">
+                            <Border Margin="0,0,6,10" Style="{StaticResource LaunchCard}" Padding="14">
                                 <StackPanel>
-                                    <Image Source="{Binding ThumbnailURL, Mode=OneWay, IsAsync=True}" Margin="0,0,0,8" RenderOptions.BitmapScalingMode="HighQuality">
-                                        <Image.Style>
-                                            <Style TargetType="Image">
-                                                <Setter Property="Visibility" Value="Collapsed" />
+                                    <ToggleButton x:Name="Toggle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsChecked="{Binding Expanded, Mode=OneTime}"
+                                                  Cursor="Hand" AutomationProperties.Name="{Binding Title}">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border Background="Transparent" Padding="2">
+                                                    <DockPanel>
+                                                        <Path x:Name="Arrow" DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" StrokeThickness="1.6"
+                                                              RenderTransformOrigin=".5,.5" Stroke="{DynamicResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center"/>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                            <TextBlock Margin="0,4,0,0" Text="{Binding DateString}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Arrow" Property="RenderTransform">
+                                                            <Setter.Value><RotateTransform Angle="180"/></Setter.Value>
+                                                        </Setter>
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Arrow" Property="StrokeThickness" Value="2.6"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <StackPanel Margin="2,12,2,0" IsVisibleChanged="NotesVisibility">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding ThumbnailExpanded, Mode=OneWay}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding ThumbnailURL, Mode=OneWay}" Value="{x:Null}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=Toggle}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </Image.Style>
-                                    </Image>
-                                    <TextBlock TextTrimming="CharacterEllipsis">
-                                        <Hyperlink NavigateUri="{Binding PostURL, Mode=OneWay}" RequestNavigate="Hyperlink_RequestNavigate">
-                                            <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" />
-                                        </Hyperlink>
-                                    </TextBlock>
-                                    <TextBlock Margin="0,2,0,0" Text="{Binding DateString, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel.Style>
+                                        <TextBlock Text="{Binding Highlights}" FontSize="13" TextWrapping="Wrap" LineHeight="18"/>
+                                        <TextBlock Margin="0,10,0,0" FontSize="12">
+                                            <Hyperlink NavigateUri="{Binding PostURL}" RequestNavigate="Hyperlink_RequestNavigate">Full release notes ↗</Hyperlink>
+                                        </TextBlock>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

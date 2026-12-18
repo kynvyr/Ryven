@@ -13,10 +13,32 @@
       Scrollable="True">
     <StackPanel Margin="0,0,14,14">
         <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                   Text="One-click graphics profiles. They only use settings Roblox officially allows, so they're safe to use. Changes apply the next time Roblox launches." />
+                   Text="Choose a profile or fine-tune the controls below. Save your changes before launching Roblox." />
 
         <Border Margin="0,12,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource RyvenChipBrush}" Visibility="{Binding FastFlagsDisabledVisibility, Mode=OneTime}">
             <TextBlock TextWrapping="Wrap" FontSize="13" Text="Fast Flag management is turned off on the Engine Settings page, so these profiles won't have any effect until you turn it back on." />
+        </Border>
+
+        <Border Margin="0,16,0,0" CornerRadius="12" Padding="16" Background="{DynamicResource RyvenChipBrush}">
+            <StackPanel>
+                <TextBlock Text="My graphics presets" FontWeight="SemiBold" FontSize="18"/>
+                <TextBlock Margin="0,4,0,12" TextWrapping="Wrap" FontSize="13"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="Keep a setup for each game or device. Includes graphics quality, frame cap, renderer and gray sky. Click Save to keep your edits."/>
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="Store current" Margin="8,0,0,0" Command="{Binding StoreCommand}"/>
+                    <ui:TextBox Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40"
+                                PlaceholderText="Preset name" AutomationProperties.Name="New preset name"/>
+                </DockPanel>
+                <DockPanel Margin="0,10,0,0">
+                    <ui:Button DockPanel.Dock="Right" Command="{Binding DeleteCommand}" IsEnabled="{Binding HasSelection}" Content="Delete" Margin="8,0,0,0"/>
+                    <ui:Button DockPanel.Dock="Right" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Content="Undo" Margin="8,0,0,0"
+                               ToolTip="Restore the graphics settings from before the last profile switch"/>
+                    <ui:Button DockPanel.Dock="Right" Command="{Binding RestoreCommand}" IsEnabled="{Binding HasSelection}" Content="Apply" Appearance="Primary" Margin="8,0,0,0"/>
+                    <ComboBox ItemsSource="{Binding SavedPresets}" SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
+                              AutomationProperties.Name="Saved graphics presets"/>
+                </DockPanel>
+            </StackPanel>
         </Border>
 
         <StackPanel Margin="0,20,0,10" Orientation="Horizontal">
@@ -92,7 +114,7 @@
             <ComboBox Width="200" ItemsSource="{Binding GraphicsApis, Mode=OneTime}" SelectedItem="{Binding SelectedGraphicsApi, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <controls:OptionControl Header="Gray sky" Description="Replaces the skybox with a plain gray sky. Less distracting, and can help on slow PCs.">
+        <controls:OptionControl Header="Gray sky" Description="Use a plain gray sky instead of the default sky.">
             <ui:ToggleSwitch IsChecked="{Binding GraySky, Mode=TwoWay}" />
         </controls:OptionControl>
     </StackPanel>

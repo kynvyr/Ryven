@@ -26,15 +26,16 @@ namespace Bloxstrap.Utility
 
         public static readonly CursorKind ShiftLockCursor = new("shiftlock", "LibraryShiftLock", new[] { "MouseLockedCursor.png" }, @"content\textures", 32, 32);
 
-        // not a cursor, but applied the same way: library files copied over Roblox's own. Only games using the default sky show it.
-        public static readonly CursorKind Skybox = new("skyboxes", "LibrarySkybox",
-            new[] { "sky512_bk.tex", "sky512_dn.tex", "sky512_ft.tex", "sky512_lf.tex", "sky512_rt.tex", "sky512_up.tex" },
-            @"PlatformContent\pc\textures\sky", 1024, 1024);
-
         /// <summary>
         /// Library id for a cursor the user imported from their own picture; library entries with this id are ignored
         /// </summary>
         public const string CustomId = "custom";
+
+        // Local IDs never enter a shared config or resolve to a network download.
+        internal static bool IsLocal(string? id) => id == CustomId || id?.StartsWith("local-", StringComparison.Ordinal) == true;
+
+        internal record LocalCursor(string Id, string Name, string Preview);
+
 
         private static readonly byte[][] FontHeaders =
         {
@@ -44,8 +45,6 @@ namespace Bloxstrap.Utility
         };
 
         private static readonly byte[] PngHeader = { 0x89, 0x50, 0x4E, 0x47 };
-
-        private static readonly byte[] DdsHeader = { 0x44, 0x44, 0x53, 0x20 }; // "DDS ", Roblox's sky faces
 
         private static readonly Regex SafeId = new(@"^[a-z0-9][a-z0-9\-]{0,63}$");
 
@@ -104,10 +103,8 @@ namespace Bloxstrap.Utility
 
                 byte[] data = await App.HttpClient.GetByteArrayAsync(BaseUrl + AssertRelativePath(remotePath));
 
-                bool isTexture = fileName.EndsWith(".tex");
-
-                if (!data.Take(4).SequenceEqual(isTexture ? DdsHeader : PngHeader))
-                    throw new InvalidDataException($"Library item '{cursor.Id}' file {fileName} is not a {(isTexture ? "DDS texture" : "PNG")}");
+                if (!data.Take(4).SequenceEqual(PngHeader))
+                    throw new InvalidDataException($"Library cursor '{cursor.Id}' file {fileName} is not a PNG");
 
                 Directory.CreateDirectory(dir);
                 await File.WriteAllBytesAsync(local, data);
@@ -152,61 +149,95 @@ namespace Bloxstrap.Utility
 
             string modHash = MD5Hash.FromFile(modFile);
 
-            foreach (string dir in Directory.GetDirectories(cursorsDir))
+            foreach (string dir in Directory.GetDirectories(cursorsDir)
+                .Where(path => SafeId.IsMatch(Path.GetFileName(path)))
+                .OrderByDescending(path => IsLocal(Path.GetFileName(path))))
             {
                 string cached = Path.Combine(dir, kind.FileNames[0]);
 
-                if (File.Exists(cached) && MD5Hash.FromFile(cached) == modHash)
+                if (File.Exists(cached) && MD5Hash.FromFile(cached) == modHash
+                    && kind.FileNames.Skip(1).All(name => MatchesFile(Path.Combine(dir, name), kind.ModPath(name))))
                     return Path.GetFileName(dir);
             }
 
             return null;
         }
 
-        /// <summary>
-        /// Turns a picture the user picked into this kind's cursor files, cached under the custom id, and returns a preview path.
-        /// Roblox clicks where the image centre is, so an arrow's tip goes on the centre and anything else is centred on it.
-        /// </summary>
-        public static string ImportCursor(CursorKind kind, string file, bool tipTopLeft)
+        private static bool MatchesFile(string first, string second) =>
+            File.Exists(first) && File.Exists(second) && MD5Hash.FromFile(first) == MD5Hash.FromFile(second);
+
+        // Retired packs may still override the default sky. Never remove a user's replacement.
+        internal static void RemoveLegacySky(string cache, string mods)
+        {
+            if (!Directory.Exists(cache) || !Directory.Exists(mods))
+                return;
+
+            string[] packs = Directory.GetDirectories(cache);
+            foreach (string face in new[] { "bk", "dn", "ft", "lf", "rt", "up" })
+            {
+                string name = $"sky512_{face}.tex";
+                string target = Path.Combine(mods, name);
+                if (!File.Exists(target))
+                    continue;
+
+                string hash = MD5Hash.FromFile(target);
+                if (packs.Select(pack => Path.Combine(pack, name)).Any(file => File.Exists(file) && MD5Hash.FromFile(file) == hash))
+                {
+                    Filesystem.AssertReadOnly(target);
+                    File.Delete(target);
+                }
+            }
+        }
+
+        public static Bitmap LoadCursorImage(string file)
         {
             if (new FileInfo(file).Length > 20 * 1024 * 1024)
                 throw new InvalidDataException("That picture is too big. Pick one under 20 MB.");
 
-            Bitmap trimmed;
-
             try
             {
                 using var source = new Bitmap(file); // animated GIFs give their first frame
-                trimmed = Trim(source) ?? throw new InvalidDataException("That picture is fully transparent.");
+                return Trim(source) ?? throw new InvalidDataException("That picture is fully transparent.");
             }
             catch (ArgumentException)
             {
                 throw new InvalidDataException("That file isn't a picture Ryven can open. Try a PNG.");
             }
+        }
 
-            using (trimmed)
+        internal static LocalCursor ImportCursor(CursorKind kind, Bitmap source, CursorOptions options, string name)
+        {
+            using var normal = RenderCursor(kind, source, options);
+            using var png = new MemoryStream();
+            normal.Save(png, ImageFormat.Png);
+            byte[] bytes = png.ToArray();
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+            string id = "local-" + hash[..32].ToLowerInvariant();
+            string dir = CursorDirectory(kind, id);
+            string preview = Path.Combine(dir, "preview.png");
+            if (File.Exists(preview) && kind.FileNames.All(file => File.Exists(Path.Combine(dir, file))))
+                return ReadLocalCursor(kind, dir, preview);
+
+            // The preview is the completion marker. A failed import leaves existing cursors intact.
+            Directory.CreateDirectory(dir);
+            File.WriteAllBytes(Path.Combine(dir, kind.FileNames[0]), bytes);
+            foreach (string file in kind.FileNames.Skip(1))
             {
-                string dir = CursorDirectory(kind, CustomId);
-                Directory.CreateDirectory(dir);
-
-                for (int i = 0; i < kind.FileNames.Length; i++)
-                {
-                    // the second arrow file is Roblox's 'far' cursor, a dimmer copy
-                    using var cursor = Render(trimmed, kind.Size, kind.Size, kind.MaxSide, tipTopLeft, i > 0);
-                    cursor.Save(Path.Combine(dir, kind.FileNames[i]), ImageFormat.Png);
-                }
-
-                foreach (string old in Directory.GetFiles(dir, "preview-*.png"))
-                {
-                    try { File.Delete(old); } catch (IOException) { } // the page may still show it
-                }
-
-                // a new name each time, so the page doesn't show a cached copy of the last one
-                string preview = Path.Combine(dir, $"preview-{DateTime.Now.Ticks}.png");
-                using var image = Render(trimmed, 160, 120, 72, false, false);
-                image.Save(preview, ImageFormat.Png);
-                return preview;
+                using var dim = RenderCursor(kind, source, options, true);
+                dim.Save(Path.Combine(dir, file), ImageFormat.Png);
             }
+            File.WriteAllText(Path.Combine(dir, "name.txt"), name);
+            using var image = Render(source, 160, 120, new CursorOptions(72, .5, .5, options.PixelArt, options.Tint), false);
+            image.Save(preview, ImageFormat.Png);
+            return new(id, name, preview);
+        }
+
+        private static LocalCursor ReadLocalCursor(CursorKind kind, string dir, string preview)
+        {
+            string path = Path.Combine(dir, "name.txt");
+            string fallback = kind == ArrowCursor ? "Custom cursor" : "Custom shift lock";
+            string name = File.Exists(path) && new FileInfo(path).Length <= 256 ? File.ReadAllText(path).Trim() : "";
+            return new(Path.GetFileName(dir), name.Length == 0 ? fallback : name, preview);
         }
 
         /// <summary>
@@ -240,20 +271,30 @@ namespace Bloxstrap.Utility
             ? Directory.GetFiles(FontDirectory(CustomId), "font-*").Where(x => !x.EndsWith(".png")).OrderBy(x => x).LastOrDefault() // the preview sits beside it
             : null;
 
-        public static string? GetCustomCursorPreview(CursorKind kind)
+        internal static IEnumerable<LocalCursor> LocalCursors(CursorKind kind)
         {
-            string dir = CursorDirectory(kind, CustomId);
+            string root = Path.Combine(CacheDirectory, kind.Folder);
+            if (!Directory.Exists(root))
+                yield break;
 
-            if (!File.Exists(Path.Combine(dir, kind.FileNames[0])))
-                return null;
+            foreach (var dir in Directory.GetDirectories(root).OrderByDescending(Directory.GetCreationTimeUtc))
+            {
+                string id = Path.GetFileName(dir);
+                if (!IsLocal(id) || !SafeId.IsMatch(id) || !kind.FileNames.All(file => File.Exists(Path.Combine(dir, file))))
+                    continue;
 
-            return Directory.GetFiles(dir, "preview-*.png").OrderBy(x => x).LastOrDefault();
+                string? preview = id == CustomId
+                    ? Directory.GetFiles(dir, "preview-*.png").OrderBy(x => x).LastOrDefault()
+                    : Path.Combine(dir, "preview.png");
+                if (preview != null && File.Exists(preview))
+                    yield return ReadLocalCursor(kind, dir, preview);
+            }
         }
 
         /// <summary>
         /// Crops away transparent edges, after shrinking big pictures so this stays quick
         /// </summary>
-        private static Bitmap? Trim(Bitmap source)
+        internal static Bitmap? Trim(Bitmap source)
         {
             double scale = Math.Min(1, 512.0 / Math.Max(source.Width, source.Height));
             using var small = new Bitmap(Math.Max(1, (int)(source.Width * scale)), Math.Max(1, (int)(source.Height * scale)), PixelFormat.Format32bppArgb);
@@ -286,25 +327,48 @@ namespace Bloxstrap.Utility
             return small.Clone(new Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1), PixelFormat.Format32bppArgb);
         }
 
-        private static Bitmap Render(Bitmap image, int width, int height, int maxSide, bool tipTopLeft, bool dim)
+        internal readonly record struct CursorOptions(int Size, double X, double Y, bool PixelArt, int? Tint = null);
+
+        // The game clicks at the canvas centre. Place the chosen pixel there.
+        internal static Bitmap RenderCursor(CursorKind kind, Bitmap source, CursorOptions options, bool dim = false)
         {
+            options = options with { Size = Math.Clamp(options.Size, 1, kind.MaxSide) };
+            if (kind == ShiftLockCursor)
+                options = options with { X = .5, Y = .5 };
+
+            return Render(source, kind.Size, kind.Size, options, dim);
+        }
+
+        private static Bitmap Render(Bitmap image, int width, int height, CursorOptions options, bool dim)
+        {
+            int maxSide = options.Size;
             double scale = Math.Min((double)maxSide / image.Width, (double)maxSide / image.Height);
             int w = Math.Max(1, (int)Math.Round(image.Width * scale));
             int h = Math.Max(1, (int)Math.Round(image.Height * scale));
-            var dest = tipTopLeft
-                ? new Rectangle(width / 2, height / 2, w, h)
-                : new Rectangle((width - w) / 2, (height - h) / 2, w, h);
+            int anchorX = Math.Clamp((int)(options.X * w), 0, w - 1);
+            int anchorY = Math.Clamp((int)(options.Y * h), 0, h - 1);
+            var dest = new Rectangle(width / 2 - anchorX, height / 2 - anchorY, w, h);
 
             var canvas = new Bitmap(width, height, PixelFormat.Format32bppArgb);
             using var g = Graphics.FromImage(canvas);
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.InterpolationMode = options.PixelArt ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.CompositingQuality = CompositingQuality.HighQuality;
 
             using var attributes = new ImageAttributes();
             attributes.SetWrapMode(WrapMode.TileFlipXY); // no faint border from resampling past the edges
 
-            if (dim)
+            if (options.Tint is int rgb)
+            {
+                var tint = Color.FromArgb(rgb);
+                float factor = (dim ? .6f : 1f) / 255f;
+                attributes.SetColorMatrix(new ColorMatrix
+                {
+                    Matrix00 = 0, Matrix11 = 0, Matrix22 = 0,
+                    Matrix40 = tint.R * factor, Matrix41 = tint.G * factor, Matrix42 = tint.B * factor
+                });
+            }
+            else if (dim)
             {
                 attributes.SetColorMatrix(new ColorMatrix(new[]
                 {

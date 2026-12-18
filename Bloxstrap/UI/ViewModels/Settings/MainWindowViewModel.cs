@@ -42,9 +42,30 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             const string LOG_IDENT = "MainWindowViewModel::SaveSettings";
 
+            try
+            {
+                RyvenLibrary.RemoveLegacySky(Path.Combine(RyvenLibrary.CacheDirectory, "skyboxes"),
+                    Path.Combine(Paths.Modifications, @"PlatformContent\pc\textures\sky"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+
             App.Settings.Save();
             App.State.Save();
             App.FastFlags.Save();
+            if (!App.Settings.LastSaveSucceeded || !App.State.LastSaveSucceeded || !App.FastFlags.LastSaveSucceeded)
+                return;
+
+            if (!App.Settings.Prop.ShowServerDetails || !App.Settings.Prop.EnableActivityTracking)
+            {
+                try { File.Delete(ServerRegions.FileName); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
 
             foreach (var pair in App.PendingSettingTasks)
             {

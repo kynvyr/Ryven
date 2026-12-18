@@ -14,6 +14,25 @@
     <StackPanel Margin="0,0,14,14">
         <TextBlock Text="{x:Static resources:Strings.Menu_Appearance_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,8" />
 
+        <Grid Height="155" Margin="0,6,0,14">
+            <controls:Horizon x:Name="LandscapePreview" CornerRadius="15" IsHitTestVisible="False"/>
+            <StackPanel VerticalAlignment="Center" Margin="22,0">
+                <TextBlock Text="Launcher landscape" Foreground="White" FontWeight="SemiBold" FontSize="22"/>
+                <TextBlock Text="Preview a scene, then save your choice." Foreground="#ECE5FF" Margin="0,6,0,0"/>
+            </StackPanel>
+        </Grid>
+        <Border CornerRadius="12" Background="{DynamicResource RyvenChipBrush}" Padding="16" Margin="0,0,0,10">
+            <UniformGrid Columns="2">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="Landscape" Margin="0,0,0,6" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="Scenes" AutomationProperties.Name="Landscape"/>
+                </StackPanel>
+                <StackPanel Margin="8,0,0,0">
+                    <TextBlock Text="Interface font" Margin="0,0,0,6" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="Typeface" AutomationProperties.Name="Interface font"/>
+                </StackPanel>
+            </UniformGrid>
+        </Border>
         <controls:OptionControl
             Header="{x:Static resources:Strings.Menu_Appearance_Global_Theme_Title}">
             <ComboBox Width="200" Padding="10,5,10,5" ItemsSource="{Binding Themes, Mode=OneTime}" Text="{Binding Theme, Mode=TwoWay}">

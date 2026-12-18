@@ -34,6 +34,8 @@ namespace Bloxstrap
         
         public LaunchFlag StudioFlag                { get; } = new("studio");
 
+        public LaunchFlag PreviousPlayerFlag        { get; } = new("previousplayer");
+
         public LaunchFlag VersionFlag               { get; } = new("version");
 
         public LaunchFlag ChannelFlag               { get; } = new("channel");

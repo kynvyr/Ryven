@@ -84,6 +84,29 @@ namespace Bloxstrap
                 })
         };
 
+        // Local presets capture only controls owned by the Graphics page.
+        internal static readonly string[] PresetKeys = ManagedFlags.Concat(new[]
+        {
+            SkyGray, PreferD3D11, PreferVulkan, PreferOpenGL
+        }).ToArray();
+
+        public sealed record Preset(string Name, int FramerateCap, Dictionary<string, string?> Values)
+        {
+            public static Preset Capture(string name) => new(name, App.Settings.Prop.FramerateCap,
+                PresetKeys.ToDictionary(key => key, key => App.FastFlags.GetValue(key)));
+
+            public void Apply()
+            {
+                if (Values is null || !RobloxFramerate.Steps.Contains(FramerateCap))
+                    throw new InvalidDataException("This preset has an invalid frame rate or no settings.");
+
+                foreach (string key in PresetKeys)
+                    App.FastFlags.SetValue(key, Values.GetValueOrDefault(key));
+
+                App.Settings.Prop.FramerateCap = FramerateCap;
+            }
+        }
+
         public static void Apply(Profile profile)
         {
             foreach (string flag in ManagedFlags)

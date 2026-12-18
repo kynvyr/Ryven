@@ -15,8 +15,18 @@ namespace Bloxstrap.UI.Elements.Settings
     /// </summary>
     public partial class MainWindow : INavigationWindow
     {
+        private void TileHover(object sender, System.Windows.Input.MouseEventArgs e) => Bloxstrap.UI.Utility.Motion.Hover(sender, e);
+
         private Models.Persistable.WindowState _state => App.State.Prop.SettingsWindow;
 
+        private GameProfile[] _savedGames = App.Settings.Prop.Games.ToArray();
+        private (int, int) _savedLook = (App.Settings.Prop.Landscape, App.Settings.Prop.InterfaceFont);
+        private bool _savedMotion = App.Settings.Prop.ReduceMotion;
+        internal bool GameChangesPending => !_savedGames.SequenceEqual(App.Settings.Prop.Games)
+            || !_savedPresets.SequenceEqual(App.Settings.Prop.GraphicsPresets);
+
+        private int _savedCap = App.Settings.Prop.FramerateCap;
+        private GraphicsProfiles.Preset[] _savedPresets = App.Settings.Prop.GraphicsPresets.ToArray();
         private readonly HashSet<string> _savedFavorites = new(App.Settings.Prop.LibraryFavorites);
 
         public MainWindow(bool showAlreadyRunningWarning)
@@ -25,6 +35,11 @@ namespace Bloxstrap.UI.Elements.Settings
 
             viewModel.RequestSaveNoticeEvent += (_, _) =>
             {
+                _savedGames = App.Settings.Prop.Games.ToArray();
+                _savedLook = (App.Settings.Prop.Landscape, App.Settings.Prop.InterfaceFont);
+                _savedMotion = App.Settings.Prop.ReduceMotion;
+                _savedCap = App.Settings.Prop.FramerateCap;
+                _savedPresets = App.Settings.Prop.GraphicsPresets.ToArray();
                 _savedFavorites.Clear();
                 _savedFavorites.UnionWith(App.Settings.Prop.LibraryFavorites);
                 SettingsSavedSnackbar.Show();
@@ -35,7 +50,11 @@ namespace Bloxstrap.UI.Elements.Settings
             
             InitializeComponent();
 
-            RootNavigation.Navigated += delegate { PageSearch.Clear(); };
+            RootNavigation.Navigated += delegate
+            {
+                PageSearch.Clear();
+                Bloxstrap.UI.Utility.Motion.Reveal(RootFrame, true);
+            };
 
             App.Logger.WriteLine("MainWindow", "Initializing settings window");
 
@@ -49,6 +68,17 @@ namespace Bloxstrap.UI.Elements.Settings
             RootNavigation.Items.Concat(RootNavigation.Footer).OfType<Wpf.Ui.Controls.NavigationItem>()
                 .Where(item => item.PageType != typeof(Pages.FastFlagEditorPage));
 
+        private static string SearchTerms(Type? page) => page switch
+        {
+            _ when page == typeof(Pages.HomePage) => "games launch play dashboard server",
+            _ when page == typeof(Pages.DiagnosticsPage) => "repair reinstall logs backups health rollback downgrade version previous build",
+            _ when page == typeof(Pages.GraphicsPage) => "fps frame rate renderer quality presets performance",
+            _ when page == typeof(Pages.LibraryPage) => "cursor crosshair fonts themes shift lock",
+            _ when page == typeof(Pages.FastFlagsPage) => "fast flags fflags editor",
+            _ when page == typeof(Pages.IntegrationsPage) => "discord rich presence tracking",
+            _ => ""
+        };
+
         private void FilterPages(object sender, TextChangedEventArgs e)
         {
             if (RootNavigation is null)
@@ -59,7 +89,8 @@ namespace Bloxstrap.UI.Elements.Settings
             foreach (var item in SidebarPages)
             {
                 bool match = item.Content?.ToString()?.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true
-                    || item.Tag?.ToString()?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
+                    || item.Tag?.ToString()?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
+                    || SearchTerms(item.PageType).Contains(query, StringComparison.OrdinalIgnoreCase);
                 item.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
                 found |= match;
             }
@@ -68,7 +99,18 @@ namespace Bloxstrap.UI.Elements.Settings
 
         private void WindowKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+            if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey >= Key.D0 && e.SystemKey <= Key.D9)
+            {
+                int index = ((int)e.SystemKey - (int)Key.D0 + 9) % 10;
+                var target = SidebarPages.ElementAtOrDefault(index);
+                if (target?.PageType == null || e.IsRepeat)
+                    return;
+                e.Handled = true;
+                PageSearch.Clear();
+                Navigate(target.PageType);
+                RootFrame.Focus();
+            }
+            else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
             {
                 e.Handled = true;
                 if (!e.IsRepeat && SaveButton.IsEnabled && SaveButton.Focus())
@@ -163,7 +205,11 @@ namespace Bloxstrap.UI.Elements.Settings
 
         private void WpfUiWindow_Closing(object sender, CancelEventArgs e)
         {
-            if (App.FastFlags.Changed || App.PendingSettingTasks.Any() || !_savedFavorites.SetEquals(App.Settings.Prop.LibraryFavorites))
+            if (App.FastFlags.Changed || App.PendingSettingTasks.Any()
+                || _savedCap != App.Settings.Prop.FramerateCap
+                || _savedLook != (App.Settings.Prop.Landscape, App.Settings.Prop.InterfaceFont)
+                || GameChangesPending || _savedMotion != App.Settings.Prop.ReduceMotion
+                || !_savedFavorites.SetEquals(App.Settings.Prop.LibraryFavorites))
             {
                 var result = Frontend.ShowMessageBox(Strings.Menu_UnsavedChanges, MessageBoxImage.Warning, MessageBoxButton.YesNo);
 

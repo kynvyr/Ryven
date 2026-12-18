@@ -265,6 +265,7 @@ namespace Bloxstrap.Integrations
 
                     InGame = true;
                     Data.TimeJoined = DateTime.Now;
+                    _ = ServerRegions.ObserveAsync(Data);
 
                     OnGameJoin?.Invoke(this, EventArgs.Empty);
                 }

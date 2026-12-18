@@ -48,6 +48,7 @@ namespace Bloxstrap
         private IAppData AppData = default!;
         private LaunchMode _launchMode;
 
+        private GraphicsProfiles.Preset? _gameProfile;
         private string _launchCommandLine = App.LaunchSettings.RobloxLaunchArgs;
         private Version? _latestVersion = null;
         private string _latestVersionGuid = null!;
@@ -280,6 +281,8 @@ namespace Bloxstrap
 
                 // we require deployment details for applying modifications for a worst case scenario,
                 // where we'd need to restore files from a package that isn't present on disk and needs to be redownloaded
+                if (_launchMode == LaunchMode.Player && !App.LaunchSettings.NoLaunchFlag.Active)
+                    _gameProfile = GameProfiles.Resolve(App.Settings.Prop, _launchCommandLine);
                 allModificationsApplied = await ApplyModifications();
             }
 
@@ -407,7 +410,16 @@ namespace Bloxstrap
             string? newVersionGuid = null;
             Version? newVersion = null;
 
-            if (!App.LaunchSettings.VersionFlag.Active || string.IsNullOrEmpty(App.LaunchSettings.VersionFlag.Data))
+            if (App.LaunchSettings.PreviousPlayerFlag.Active)
+            {
+                string? requested = App.LaunchSettings.PreviousPlayerFlag.Data;
+                if (_launchMode != LaunchMode.Player || !App.LaunchSettings.ForceFlag.Active ||
+                    !AppData.DistributionState.CanRestore(requested) || Process.GetProcessesByName("RobloxPlayerBeta").Length != 0)
+                    throw new InvalidOperationException("The previous Player build is no longer available or Roblox is open.");
+
+                newVersionGuid = requested;
+            }
+            else if (!App.LaunchSettings.VersionFlag.Active || string.IsNullOrEmpty(App.LaunchSettings.VersionFlag.Data))
             {
                 ClientVersion clientVersion;
 
@@ -446,6 +458,8 @@ namespace Bloxstrap
                 var pkgManifestData = await App.HttpClient.GetStringAsync(pkgManifestUrl);
 
                 _versionPackageManifest = new(pkgManifestData);
+                if (App.LaunchSettings.PreviousPlayerFlag.Active && !_versionPackageManifest.Exists(p => p.Name == "RobloxApp.zip"))
+                    throw new InvalidDataException("Roblox no longer offers this Player build.");
             }
 
             // this can happen if version is set through arguments
@@ -490,6 +504,9 @@ namespace Bloxstrap
         private bool IsEligibleForBackgroundUpdate()
         {
             const string LOG_IDENT = "Bootstrapper::IsEligibleForBackgroundUpdate";
+
+            if (App.LaunchSettings.PreviousPlayerFlag.Active || AppData.DistributionState.UsingPreviousPlayer)
+                return false;
 
             if (App.LaunchSettings.BackgroundUpdaterFlag.Active)
             {
@@ -561,7 +578,7 @@ namespace Bloxstrap
             SetStatus(Strings.Bootstrapper_Status_Starting);
 
             if (!IsStudioLaunch)
-                Bloxstrap.Utility.RobloxFramerate.Apply();
+                Bloxstrap.Utility.RobloxFramerate.Apply(_gameProfile?.FramerateCap);
 
             var startInfo = new ProcessStartInfo()
             {
@@ -676,7 +693,7 @@ namespace Bloxstrap
                     autoclosePids.Add(pid);
             }
 
-            if (App.Settings.Prop.EnableActivityTracking || App.LaunchSettings.TestModeFlag.Active || autoclosePids.Any())
+            if (App.Settings.Prop.EnableActivityTracking || App.LaunchSettings.TestModeFlag.Active || autoclosePids.Any() || _gameProfile?.FramerateCap > 0)
             {
                 using var ipl = new InterProcessLock("Watcher", TimeSpan.FromSeconds(5));
 
@@ -1192,6 +1209,8 @@ namespace Bloxstrap
 
             MigrateCompatibilityFlags();
 
+            if (_launchMode == LaunchMode.Player)
+                AppData.DistributionState.RecordPlayerChange(_latestVersionGuid, App.LaunchSettings.PreviousPlayerFlag.Active);
             AppData.DistributionState.VersionGuid = _latestVersionGuid;
 
             AppData.DistributionState.PackageHashes.Clear();
@@ -1371,6 +1390,25 @@ namespace Bloxstrap
 
                 string fileModFolder = Path.Combine(Paths.Modifications, relativeFile);
                 string fileVersionFolder = Path.Combine(_latestVersionDirectory, relativeFile);
+
+                // Overlay only the version copy. The next normal launch copies global settings back.
+                if (_gameProfile != null && String.Equals(relativeFile, @"ClientSettings\ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        string merged = GameProfiles.Overlay(File.ReadAllText(fileModFolder), _gameProfile);
+                        Directory.CreateDirectory(Path.GetDirectoryName(fileVersionFolder)!);
+                        Filesystem.AssertReadOnly(fileVersionFolder);
+                        AtomicJson.Write(fileVersionFolder, merged, null);
+                        Filesystem.AssertReadOnly(fileVersionFolder);
+                        continue;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                    {
+                        App.Logger.WriteException(LOG_IDENT, ex);
+                        success = false;
+                    }
+                }
 
                 if (File.Exists(fileVersionFolder) && MD5Hash.FromFile(fileModFolder) == MD5Hash.FromFile(fileVersionFolder))
                 {

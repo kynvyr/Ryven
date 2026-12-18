@@ -1,58 +1,53 @@
-﻿using SimpleFeedReader;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Xml.Linq;
 
-namespace Bloxstrap.Models
+namespace Bloxstrap.Models;
+
+internal sealed record NewsItem(string Title, string DateString, string PostURL, string Highlights)
 {
-    internal class NewsItem
+    public bool Expanded { get; set; }
+
+    public static List<NewsItem> Parse(string atom)
     {
-        public string? Title { get; set; }
-
-        public DateTimeOffset? Date { get; set; }
-
-        public string? ThumbnailURL { get; set; }
-
-        public bool ThumbnailExpanded { get; set; } = false;
-
-        public string? PostURL { get; set; }
-
-        public string? DateString => Date?.ToString("d MMMM yyyy");
-
-        public NewsItem(string? title, DateTimeOffset? date, string? thumbnailURL, string? postURL)
+        XNamespace ns = "http://www.w3.org/2005/Atom";
+        var items = new List<NewsItem>();
+        foreach (var entry in XDocument.Parse(atom).Root!.Elements(ns + "entry").Take(5))
         {
-            Title = title;
-            Date = date;
-            ThumbnailURL = thumbnailURL;
-            PostURL = postURL;
-        }
+            string? title = (string?)entry.Element(ns + "title");
+            string? url = (string?)entry.Element(ns + "link")?.Attribute("href");
+            if (string.IsNullOrWhiteSpace(title) || url == null ||
+                !url.StartsWith(StaticContent.NewsURL + "/tag/", StringComparison.OrdinalIgnoreCase))
+                continue;
 
-        // from RSS feed
-        public NewsItem(FeedItem item)
-        {
-            Title = item.Title;
-            // GitHub release feeds only fill in the updated date
-            Date = item.PublishDate > DateTimeOffset.MinValue ? item.PublishDate : item.LastUpdatedDate;
-            ThumbnailURL = item.Images?.FirstOrDefault()?.AbsoluteUri;
-            PostURL = item.Uri?.AbsoluteUri;
+            string date = DateTimeOffset.TryParse((string?)entry.Element(ns + "updated"), out var stamp)
+                ? stamp.ToString("d MMMM yyyy") : "";
+            string content = (string?)entry.Element(ns + "content") ?? (string?)entry.Element(ns + "summary") ?? "";
+            items.Add(new NewsItem(title, date, url, Summarize(content)) { Expanded = items.Count == 0 });
         }
+        return items;
+    }
 
-#if DEBUG
-        public static List<NewsItem> MakeTestSet()
+    private static string Summarize(string html)
+    {
+        // Keep the release author's lead phrases. Never render remote HTML in the launcher.
+        string text = Regex.Split(html[..Math.Min(html.Length, 40000)],
+            @"(?i)<h[23][^>]*>\s*(?:installation|downloads?|checksums?|assets|contributors)")[0];
+        text = Regex.Replace(text, @"(?is)<h[1-6]\b[^>]*>.*?</h[1-6]>", "\n");
+        text = Regex.Replace(text, @"(?i)</?(?:p|li|br)\b[^>]*>", "\n");
+        var changes = new List<string>();
+        foreach (string line in text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            const string testImage = "https://images.wondershare.com/filmora/article-images/2021/importance-with-video-walls-1.jpg";
-            return new()
-            {
-                //new NewsItem("1 Test", DateTimeOffset.Now, testImage, "https://google.com"),
-                //new NewsItem("2 Test", DateTimeOffset.Now, testImage, "https://google.com"),
-                new NewsItem("3 Teeeeeeeeeeeeeeeeessssssssssttttttttttttt", DateTimeOffset.Now, testImage, "https://google.com"),
-                new NewsItem("4 Test Test Test Test Test Test Test Test Test Test Test", DateTimeOffset.Now, testImage, "https://google.com"),
-                new NewsItem("5 Test", DateTimeOffset.Now, testImage, "https://google.com"),
-            };
+            var lead = Regex.Match(line, @"(?i)^<strong>([^<]{8,90}[.!?])</strong>");
+            string plain = WebUtility.HtmlDecode(Regex.Replace(lead.Success ? lead.Groups[1].Value : line, @"<[^>]+>", ""));
+            plain = Regex.Replace(plain, @"\s+", " ").Trim();
+            if (plain.Length < 6 || plain.StartsWith("Full changelog", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (plain.Length > 100)
+                plain = plain[..100].TrimEnd() + "…";
+            if (!changes.Contains(plain))
+                changes.Add(plain);
+            if (changes.Count == 3)
+                break;
         }
-#endif
+        return changes.Count == 0 ? "Open the full notes for this release." : "•  " + String.Join("\n•  ", changes);
     }
 }
-

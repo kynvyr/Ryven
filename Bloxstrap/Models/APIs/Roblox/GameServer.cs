@@ -15,9 +15,9 @@ namespace Bloxstrap.Models.APIs.Roblox
         public int MaxPlayers { get; set; }
 
         [JsonPropertyName("fps")]
-        public double Fps { get; set; }
+        public double? Fps { get; set; }
 
-        // average ping of the players already in the server; missing for servers that just started
+        // Reported by Roblox. This is not a latency measurement from this PC.
         [JsonPropertyName("ping")]
         public int? Ping { get; set; }
     }

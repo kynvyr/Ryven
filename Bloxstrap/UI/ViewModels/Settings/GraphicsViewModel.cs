@@ -53,8 +53,92 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         public Visibility FastFlagsDisabledVisibility => App.Settings.Prop.UseFastFlagManager ? Visibility.Collapsed : Visibility.Visible;
 
+        public System.Collections.ObjectModel.ObservableCollection<GraphicsProfiles.Preset> SavedPresets => App.Settings.Prop.GraphicsPresets;
+
+        private GraphicsProfiles.Preset? _undo;
+        public bool CanUndo => _undo != null;
+
+        private GraphicsProfiles.Preset? _selected;
+        public GraphicsProfiles.Preset? Selected
+        {
+            get => _selected;
+            set
+            {
+                _selected = value;
+                OnPropertyChanged(nameof(Selected));
+                OnPropertyChanged(nameof(HasSelection));
+            }
+        }
+
+        public bool HasSelection => Selected != null;
+        public string PresetName { get; set; } = "";
+        public ICommand StoreCommand => new RelayCommand(Store);
+        public ICommand RestoreCommand => new RelayCommand(() => Restore(Selected));
+        public ICommand UndoCommand => new RelayCommand(() => Restore(_undo, undo: true));
+        public ICommand DeleteCommand => new RelayCommand(Delete);
+
+        private void Store()
+        {
+            string name = PresetName.Trim();
+            if (name.Length == 0)
+            {
+                Frontend.ShowMessageBox("Give this preset a name first.", MessageBoxImage.Information);
+                return;
+            }
+
+            var previous = SavedPresets.FirstOrDefault(p => String.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (previous != null && Frontend.ShowMessageBox($"Replace the saved settings for {name}?",
+                MessageBoxImage.Question, MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            var preset = GraphicsProfiles.Preset.Capture(name);
+            if (previous == null)
+                SavedPresets.Add(preset);
+            else
+                SavedPresets[SavedPresets.IndexOf(previous)] = preset;
+            Selected = preset;
+            PresetName = "";
+            OnPropertyChanged(nameof(PresetName));
+        }
+
+        private void Delete()
+        {
+            var preset = Selected;
+            if (preset != null && App.Settings.Prop.Games.Any(g => String.Equals(g.PresetName, preset.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                Frontend.ShowMessageBox("Change or unlink this preset on Home first.", MessageBoxImage.Information);
+                return;
+            }
+            if (preset != null && Frontend.ShowMessageBox($"Remove {preset.Name} from your presets? Your current graphics settings will stay the same.",
+                MessageBoxImage.Question, MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+            {
+                SavedPresets.Remove(preset);
+                Selected = SavedPresets.FirstOrDefault();
+            }
+        }
+
+        private void Restore(GraphicsProfiles.Preset? preset, bool undo = false)
+        {
+            if (preset == null)
+                return;
+
+            var previous = GraphicsProfiles.Preset.Capture("");
+            try
+            {
+                preset.Apply();
+            }
+            catch (InvalidDataException ex)
+            {
+                Frontend.ShowMessageBox(ex.Message, MessageBoxImage.Warning);
+                return;
+            }
+            _undo = undo ? null : previous;
+            RefreshActive();
+        }
+
         public GraphicsViewModel()
         {
+            Selected = SavedPresets.FirstOrDefault();
             Profiles = GraphicsProfiles.All.Select(profile => new GraphicsProfileCardViewModel
             {
                 Profile = profile,
@@ -66,6 +150,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         private void ApplyProfile(GraphicsProfiles.Profile profile)
         {
+            _undo = GraphicsProfiles.Preset.Capture("");
             GraphicsProfiles.Apply(profile);
             RefreshActive();
         }
@@ -77,6 +162,11 @@ namespace Bloxstrap.UI.ViewModels.Settings
             foreach (var card in Profiles)
                 card.IsActive = card.Profile == active;
 
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(FramerateStep));
+            OnPropertyChanged(nameof(FramerateText));
+            OnPropertyChanged(nameof(SelectedGraphicsApi));
+            OnPropertyChanged(nameof(GraySky));
             OnPropertyChanged(nameof(ActiveProfileText));
             OnPropertyChanged(nameof(QualityLevel));
             OnPropertyChanged(nameof(QualityLevelText));

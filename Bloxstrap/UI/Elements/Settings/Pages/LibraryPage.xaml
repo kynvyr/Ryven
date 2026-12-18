@@ -115,13 +115,13 @@
                     <ComboBoxItem Content="All items" />
                     <ComboBoxItem Content="Favorites" />
                     <ComboBoxItem Content="Selected" />
+                    <ComboBoxItem Content="Imported" />
                 </ComboBox>
                 <ComboBox DockPanel.Dock="Right" x:Name="Category" Width="158" Margin="8,0,0,0" SelectedIndex="0"
                           AutomationProperties.Name="Category" SelectionChanged="FilterChanged">
                     <ComboBoxItem Content="All categories" />
                     <ComboBoxItem Content="Cursors" />
                     <ComboBoxItem Content="Shift lock" />
-                    <ComboBoxItem Content="Skyboxes" />
                     <ComboBoxItem Content="Themes" />
                     <ComboBoxItem Content="Fonts" />
                 </ComboBox>
@@ -132,7 +132,7 @@
                 <ui:Button DockPanel.Dock="Right" Icon="ArrowImport24" Content="Import config" Command="{Binding ImportConfigCommand}"
                            ToolTip="Load a .ryven file" />
                 <ui:Button DockPanel.Dock="Right" Margin="0,0,8,0" Icon="ArrowExportRtl24" Content="Export config"
-                           ToolTip="Share flags, cursors, skybox and font in a .ryven file" Command="{Binding ExportConfigCommand}" />
+                           ToolTip="Share flags and catalog items. Personal imports stay on this PC." Command="{Binding ExportConfigCommand}" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="ResultSummary" FontSize="13" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
                     <TextBlock x:Name="FavoriteCount" Margin="12,0,0,0" FontSize="13"
@@ -155,23 +155,17 @@
                 </Border>
                 <StackPanel x:Name="CursorSection">
                     <DockPanel Margin="0,0,12,0">
-                        <ui:Button DockPanel.Dock="Right" Icon="ImageAdd24" Content="Import cursor" Command="{Binding ImportCursorCommand}" />
+                        <ui:Button DockPanel.Dock="Right" Icon="ImageAdd24" Content="Import cursor" ToolTip="Adjust the size and click point before saving" Command="{Binding ImportCursorCommand}" />
                         <TextBlock Style="{StaticResource SectionHeading}" Text="Cursors" />
                     </DockPanel>
                     <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding Cursors}" />
                 </StackPanel>
                 <StackPanel x:Name="ShiftSection">
                     <DockPanel Margin="0,0,12,0">
-                        <ui:Button DockPanel.Dock="Right" Icon="ImageAdd24" Content="Import shift lock cursor" Command="{Binding ImportShiftLockCommand}" />
+                        <ui:Button DockPanel.Dock="Right" Icon="ImageAdd24" Content="Import shift lock cursor" ToolTip="Preview a centered marker and adjust its size" Command="{Binding ImportShiftLockCommand}" />
                         <TextBlock Style="{StaticResource SectionHeading}" Text="Shift lock cursors" />
                     </DockPanel>
                     <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding ShiftLockCursors}" />
-                </StackPanel>
-                <StackPanel x:Name="SkySection">
-                    <TextBlock Style="{StaticResource SectionHeading}" Text="Skyboxes" />
-                    <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               Text="Games that use their own sky will keep it." />
-                    <ItemsControl Style="{StaticResource Cards}" ItemsSource="{Binding Skyboxes}" />
                 </StackPanel>
                 <StackPanel x:Name="ThemeSection">
                     <TextBlock Style="{StaticResource SectionHeading}" Text="Launcher themes" />

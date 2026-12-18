@@ -21,7 +21,6 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
             InitializeComponent();
             AddSection(CursorSection, _model.Cursors);
             AddSection(ShiftSection, _model.ShiftLockCursors);
-            AddSection(SkySection, _model.Skyboxes);
             AddSection(ThemeSection, _model.Themes);
             AddSection(FontSection, _model.Fonts);
             _model.PropertyChanged += (_, _) => UpdateSummary();
@@ -72,7 +71,8 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
             if (value is not LibraryItemViewModel item)
                 return false;
 
-            if (Scope.SelectedIndex == 1 && !item.IsFavorite || Scope.SelectedIndex == 2 && !item.IsSelected)
+            if (Scope.SelectedIndex == 1 && !item.IsFavorite || Scope.SelectedIndex == 2 && !item.IsSelected
+                || Scope.SelectedIndex == 3 && !item.IsLocal)
                 return false;
 
             return _query.Length == 0
@@ -100,7 +100,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
                 return;
 
             int count = 0;
-            bool browsing = Scope.SelectedIndex == 0 && _query.Length == 0;
+            bool browsing = (Scope.SelectedIndex == 0 || Scope.SelectedIndex == 3) && _query.Length == 0;
             for (int i = 0; i < _sections.Count; i++)
             {
                 var (panel, view) = _sections[i];
@@ -121,6 +121,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
             EmptyMessage.Text = _query.Length != 0 ? "No matches. Try a different name or creator."
                 : Scope.SelectedIndex == 1 ? "No favorites here yet. Star an item and save to keep it."
                 : Scope.SelectedIndex == 2 ? "Nothing selected here yet. Choose Use on an item to select it."
+                : Scope.SelectedIndex == 3 ? "No imports here yet. Import a cursor or font to get started."
                 : "This category is empty.";
         }
 

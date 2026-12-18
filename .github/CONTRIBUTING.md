@@ -16,7 +16,7 @@ Open an issue with the **Feature request** template. Say what you want to do and
 
 ## Library content
 
-Cursors, fonts, skyboxes and themes live in the `library` folder and are listed in `library/index.json`. When you add something:
+Cursors, fonts and themes live in the `library` folder and are listed in `library/index.json`. When you add something:
 
 - Only add content you made, or content whose license lets Ryven redistribute it. Say which in your pull request.
 - Keep the same file layout and sizes as the existing entries of that type.
@@ -24,7 +24,7 @@ Cursors, fonts, skyboxes and themes live in the `library` folder and are listed 
 
 ## Working on the code
 
-You need Windows and the [.NET 6 SDK](https://dotnet.microsoft.com/download/dotnet/6.0).
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```
 git config --global core.longpaths true

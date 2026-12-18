@@ -13,19 +13,6 @@ namespace Bloxstrap.Models.SettingTasks
             OriginalState = RyvenLibrary.GetAppliedCursorId(kind) ?? "";
         }
 
-        private bool _reapply;
-
-        public override bool Changed => base.Changed || _reapply;
-
-        /// <summary>
-        /// The cached files changed under the same id (a new custom import), so copy them again on Save
-        /// </summary>
-        public void Reapply()
-        {
-            _reapply = true;
-            App.PendingSettingTasks[Name] = this;
-        }
-
         public override void Execute()
         {
             if (!String.IsNullOrEmpty(NewState))
@@ -57,7 +44,6 @@ namespace Bloxstrap.Models.SettingTasks
             }
 
             OriginalState = NewState;
-            _reapply = false;
         }
     }
 }

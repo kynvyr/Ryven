@@ -13,7 +13,7 @@
              Title="{x:Static resources:Strings.Menu_Title}"
              MinWidth="960"
              Width="1140" MinHeight="540" PreviewKeyDown="WindowKeyDown"
-             Height="680"
+             Height="744"
              Background="{DynamicResource RyvenWindowBackgroundBrush}"
              ExtendsContentIntoTitleBar="True"
              WindowBackdropType="None"
@@ -23,6 +23,8 @@
     <base:WpfUiWindow.Resources>
         <!-- rail tile: icon beside a label, the open page gets an accent-tinted tile -->
         <Style x:Key="RailItem" TargetType="{x:Type ui:NavigationItem}">
+            <EventSetter Event="MouseEnter" Handler="TileHover"/>
+            <EventSetter Event="MouseLeave" Handler="TileHover"/>
             <Setter Property="Width" Value="188" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Cursor" Value="Hand" />
@@ -34,22 +36,35 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ui:NavigationItem}">
-                        <Border x:Name="Tile" Padding="12,10" CornerRadius="10" Background="Transparent">
+                        <StackPanel>
+                        <Border x:Name="Divider" Height="1" Background="{DynamicResource RyvenDividerBrush}" Margin="10,7,10,8" Visibility="Collapsed"/>
+                        <Grid>
+                        <Border x:Name="Tile" Padding="12,8" CornerRadius="10" Background="Transparent">
                             <DockPanel>
                                 <ui:SymbolIcon x:Name="Glyph" Symbol="{TemplateBinding Icon}" FontSize="20" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 <TextBlock x:Name="Label" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
                             </DockPanel>
                         </Border>
+                        <Border x:Name="Marker" Visibility="Collapsed" Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                        </Grid>
+                        </StackPanel>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="integrations">
+                                <Setter TargetName="Divider" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="bootstrapper">
+                                <Setter TargetName="Divider" Property="Visibility" Value="Visible"/>
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Tile" Property="Background" Value="{DynamicResource RyvenChipBrush}" />
                                 <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsActive" Value="True">
+                                <Setter TargetName="Marker" Property="Visibility" Value="Visible"/>
                                 <Setter TargetName="Tile" Property="Background">
                                     <Setter.Value>
-                                        <SolidColorBrush Opacity="0.22" Color="{DynamicResource SystemAccentColorPrimary}" />
+                                        <SolidColorBrush Opacity="0.28" Color="{DynamicResource SystemAccentColorPrimary}" />
                                     </Setter.Value>
                                 </Setter>
                                 <Setter TargetName="Glyph" Property="Filled" Value="True" />
@@ -94,15 +109,12 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Margin="14,20,14,12">
-                    <StackPanel Orientation="Horizontal" Margin="6,0,0,18">
-                        <Image Width="32" Height="32" Source="pack://application:,,,/App.ico" RenderOptions.BitmapScalingMode="HighQuality" />
-                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="23" FontWeight="SemiBold" Text="Ryven" />
-                    </StackPanel>
-                    <ui:TextBox x:Name="PageSearch" Icon="Search32" PlaceholderText="Find page   Ctrl+K" ToolTip="Use ↑ or ↓ to focus a result, Enter to open, Esc to clear."
+                    <Image Source="{DynamicResource RyvenWordmark}" HorizontalAlignment="Left" Width="121" Margin="6,4,0,19" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Ryven"/>
+                    <ui:TextBox x:Name="PageSearch" Icon="Search32" PlaceholderText="Search   Ctrl+K" ToolTip="Search for a page or feature. Press Enter to open, Esc to clear, or Alt+1 through Alt+0 to jump to a page."
                                 AutomationProperties.Name="Find settings page" TextChanged="FilterPages" />
                     <TextBlock x:Name="NoPages" Margin="6,10,0,0" Visibility="Collapsed" Text="No matching pages" />
                 </StackPanel>
-                <ui:NavigationStore x:Name="RootNavigation" Grid.Row="1" Width="Auto" Frame="{Binding ElementName=RootFrame}" SelectedPageIndex="0">
+                <ui:NavigationStore x:Name="RootNavigation" TransitionType="None" Grid.Row="1" Width="Auto" Frame="{Binding ElementName=RootFrame}" SelectedPageIndex="0">
                     <ui:NavigationStore.Template>
                         <ControlTemplate TargetType="{x:Type ui:NavigationStore}">
                             <Grid>
@@ -121,15 +133,16 @@
                         <Style TargetType="{x:Type ui:NavigationItem}" BasedOn="{StaticResource RailItem}" />
                     </ui:NavigationStore.Resources>
                     <ui:NavigationStore.Items>
-                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Integrations_Title}" PageType="{x:Type pages:IntegrationsPage}" Icon="PlugConnected24" Tag="integrations" />
-                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Behaviour_Title}" PageType="{x:Type pages:BehaviourPage}" Icon="Rocket24" Tag="bootstrapper" />
-                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Mods_Title}" PageType="{x:Type pages:ModsPage}" Icon="WrenchScrewdriver24" Tag="mods" />
-                        <ui:NavigationItem Content="Library" PageType="{x:Type pages:LibraryPage}" Icon="Library24" Tag="library" />
+                        <ui:NavigationItem Content="Home" PageType="{x:Type pages:HomePage}" Icon="Home24" Tag="home" />
                         <ui:NavigationItem Content="Graphics" PageType="{x:Type pages:GraphicsPage}" Icon="Sparkle24" Tag="graphics" />
-                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_FastFlags_Title}" PageType="{x:Type pages:FastFlagsPage}" Icon="Flag24" Tag="fastflags" />
+                        <ui:NavigationItem Content="Library" PageType="{x:Type pages:LibraryPage}" Icon="Library24" Tag="library" />
+                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Mods_Title}" PageType="{x:Type pages:ModsPage}" Icon="WrenchScrewdriver24" Tag="mods" />
                         <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Appearance_Title}" PageType="{x:Type pages:AppearancePage}" Icon="PaintBrush24" Tag="appearance" />
+                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Integrations_Title}" PageType="{x:Type pages:IntegrationsPage}" Icon="PlugConnected24" Tag="integrations" />
                         <ui:NavigationItem Content="{x:Static resources:Strings.Common_Shortcuts}" PageType="{x:Type pages:ShortcutsPage}" Icon="Apps24" Tag="shortcuts" />
-
+                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Behaviour_Title}" PageType="{x:Type pages:BehaviourPage}" Icon="Rocket24" Tag="bootstrapper" />
+                        <ui:NavigationItem Content="{x:Static resources:Strings.Menu_FastFlags_Title}" PageType="{x:Type pages:FastFlagsPage}" Icon="Flag24" Tag="fastflags" />
+                        <ui:NavigationItem Content="Diagnostics" PageType="{x:Type pages:DiagnosticsPage}" Icon="Pulse24" Tag="diagnostics" />
                         <ui:NavigationItem Content="{x:Static resources:Strings.Menu_FastFlagEditor_Title}" PageType="{x:Type pages:FastFlagEditorPage}" Tag="fastflageditor" Visibility="Collapsed" />
                     </ui:NavigationStore.Items>
                     <ui:NavigationStore.Footer>
@@ -141,13 +154,13 @@
         </Border>
 
         <!-- page content, with the save controls docked under it on the right -->
-        <Grid Grid.Column="1" Margin="26,44,10,0">
+        <Grid Grid.Column="1" Margin="28,38,12,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <ui:Breadcrumb Grid.Row="0" Margin="0,0,0,14" FontSize="30" FontWeight="SemiBold" Navigation="{Binding ElementName=RootNavigation}" />
+            <ui:Breadcrumb Grid.Row="0" Margin="0,0,0,14" FontSize="27" FontWeight="SemiBold" Navigation="{Binding ElementName=RootNavigation}" />
             <Frame x:Name="RootFrame" Grid.Row="1" />
 
             <Border x:Name="RootStatusBar" Grid.Row="2" Margin="0,12,16,16" Padding="16,10,10,10" CornerRadius="12" Background="{DynamicResource RyvenChipBrush}" BorderBrush="{DynamicResource RyvenChipBorderBrush}" BorderThickness="1">

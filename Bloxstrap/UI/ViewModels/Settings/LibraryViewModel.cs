@@ -26,6 +26,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         public string Id { get; }
 
+        public bool IsLocal => RyvenLibrary.IsLocal(Id);
+
         public bool IsFavorite
         {
             get => App.Settings.Prop.LibraryFavorites.Contains(_favoriteKey);
@@ -83,8 +85,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         private readonly LibraryCursorTask _shiftLockTask = new(RyvenLibrary.ShiftLockCursor);
 
-        private readonly LibraryCursorTask _skyboxTask = new(RyvenLibrary.Skybox);
-
         // sound packs are gone from the library; saving takes out one that was applied before
         private readonly LibrarySoundTask _soundTask = new() { NewState = "" };
 
@@ -93,8 +93,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public ObservableCollection<LibraryItemViewModel> Cursors { get; } = new();
 
         public ObservableCollection<LibraryItemViewModel> ShiftLockCursors { get; } = new();
-
-        public ObservableCollection<LibraryItemViewModel> Skyboxes { get; } = new();
 
         public ObservableCollection<LibraryItemViewModel> Themes { get; } = new();
 
@@ -145,6 +143,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             try
             {
+                AddLocalCursor(Cursors, _cursorTask, RyvenLibrary.ArrowCursor);
+                AddLocalCursor(ShiftLockCursors, _shiftLockTask, RyvenLibrary.ShiftLockCursor);
                 Populate(await RyvenLibrary.GetIndex());
                 SetStatus("");
             }
@@ -152,8 +152,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.Logger.WriteException(LOG_IDENT, ex);
                 // Roll back a partial catalog while preserving any local imports made offline.
-                foreach (var items in new[] { Cursors, ShiftLockCursors, Skyboxes, Themes, Fonts })
-                    foreach (var item in items.Where(x => x.Id != RyvenLibrary.CustomId).ToList())
+                foreach (var items in new[] { Cursors, ShiftLockCursors, Themes, Fonts })
+                    foreach (var item in items.Where(x => !RyvenLibrary.IsLocal(x.Id)).ToList())
                         items.Remove(item);
 
                 SetStatus("Couldn't load the library. Check your connection and try again.", failed: true);
@@ -166,7 +166,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             AddCursors(index.Cursors, Cursors, _cursorTask, RyvenLibrary.ArrowCursor);
             AddCursors(index.ShiftLockCursors, ShiftLockCursors, _shiftLockTask, RyvenLibrary.ShiftLockCursor);
-            AddCursors(index.Skyboxes, Skyboxes, _skyboxTask, RyvenLibrary.Skybox);
 
             string? appliedTheme = App.Settings.Prop.LauncherTheme?.Id;
 
@@ -193,7 +192,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             if (Fonts.Any(x => x.IsSelected))
                 appliedFont = null;
 
-            foreach (var font in index.Fonts.Where(x => x.Id != RyvenLibrary.CustomId))
+            foreach (var font in index.Fonts.Where(x => !RyvenLibrary.IsLocal(x.Id)))
             {
                 LibraryItemViewModel item = null!;
                 item = new LibraryItemViewModel("fonts", font.Id)
@@ -208,14 +207,16 @@ namespace Bloxstrap.UI.ViewModels.Settings
             }
         }
 
+        private static void AddLocalCursor(ObservableCollection<LibraryItemViewModel> items, LibraryCursorTask task, CursorKind kind)
+        {
+            foreach (var cursor in RyvenLibrary.LocalCursors(kind))
+                if (!items.Any(x => x.Id == cursor.Id))
+                    items.Add(CustomCursorItem(cursor, items, task, kind));
+        }
+
         private void AddCursors(List<LibraryCursor> cursors, ObservableCollection<LibraryItemViewModel> items, LibraryCursorTask task, CursorKind kind)
         {
-            string? customPreview = RyvenLibrary.GetCustomCursorPreview(kind);
-
-            if (customPreview is not null && !items.Any(x => x.Id == RyvenLibrary.CustomId))
-                items.Add(CustomCursorItem(customPreview, items, task, kind));
-
-            foreach (var cursor in cursors.Where(x => x.Id != RyvenLibrary.CustomId))
+            foreach (var cursor in cursors.Where(x => !RyvenLibrary.IsLocal(x.Id)))
             {
                 LibraryItemViewModel item = null!;
                 item = new LibraryItemViewModel(kind.Folder, cursor.Id)
@@ -339,19 +340,19 @@ namespace Bloxstrap.UI.ViewModels.Settings
             return preview;
         }
 
-        private static LibraryItemViewModel CustomCursorItem(string preview, ObservableCollection<LibraryItemViewModel> items, LibraryCursorTask task, CursorKind kind)
+        private static LibraryItemViewModel CustomCursorItem(RyvenLibrary.LocalCursor cursor, ObservableCollection<LibraryItemViewModel> items, LibraryCursorTask task, CursorKind kind)
         {
             LibraryItemViewModel item = null!;
-            item = new LibraryItemViewModel(kind.Folder, RyvenLibrary.CustomId)
+            item = new LibraryItemViewModel(kind.Folder, cursor.Id)
             {
-                Name = "Your picture",
+                Name = cursor.Name,
                 Author = "Imported",
-                PreviewUrl = preview,
-                IsSelected = task.NewState == RyvenLibrary.CustomId,
+                PreviewUrl = cursor.Preview,
+                IsSelected = task.NewState == cursor.Id,
                 ToggleCommand = new AsyncRelayCommand(() =>
                 {
                     bool use = !item.IsSelected;
-                    task.NewState = use ? RyvenLibrary.CustomId : "";
+                    task.NewState = use ? cursor.Id : "";
 
                     foreach (var other in items)
                         other.IsSelected = use && other == item;
@@ -369,16 +370,20 @@ namespace Bloxstrap.UI.ViewModels.Settings
             if (dialog.ShowDialog() != true)
                 return;
 
-            // shift lock markers sit in the middle of the screen, so only normal cursors can have a tip
-            bool tipTopLeft = kind == RyvenLibrary.ArrowCursor && Frontend.ShowMessageBox(
-                "Is this an arrow or a pointer?\n\nYes: clicks land on its top-left tip.\nNo: clicks land in its centre, for shapes like hearts or crosshairs.",
-                MessageBoxImage.Question, MessageBoxButton.YesNo) == MessageBoxResult.Yes;
-
-            string preview;
+            RyvenLibrary.LocalCursor imported;
 
             try
             {
-                preview = RyvenLibrary.ImportCursor(kind, dialog.FileName, tipTopLeft);
+                using var source = new CursorFrames(dialog.FileName);
+                var editor = new Elements.Dialogs.CursorEditorDialog(kind, source, Path.GetFileNameWithoutExtension(dialog.FileName))
+                {
+                    Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+                };
+
+                if (editor.ShowDialog() != true)
+                    return;
+
+                imported = RyvenLibrary.ImportCursor(kind, editor.SelectedImage, editor.Options, editor.CursorName);
             }
             catch (Exception ex)
             {
@@ -387,17 +392,14 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 return;
             }
 
-            var old = items.FirstOrDefault(x => x.Id == RyvenLibrary.CustomId);
+            var item = items.FirstOrDefault(x => x.Id == imported.Id);
+            if (item is null)
+            {
+                item = CustomCursorItem(imported, items, task, kind);
+                items.Insert(0, item);
+            }
 
-            if (old is not null)
-                items.Remove(old);
-
-            var item = CustomCursorItem(preview, items, task, kind);
-            items.Insert(0, item);
-
-            task.NewState = RyvenLibrary.CustomId;
-            task.Reapply(); // the files changed even if the custom cursor was already in use
-
+            task.NewState = imported.Id;
             foreach (var other in items)
                 other.IsSelected = other == item;
         }
@@ -418,13 +420,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             foreach (var other in items)
                 other.IsSelected = other == item;
-
-            // the Graphics page's Gray sky flag paints over any skybox
-            if (kind == RyvenLibrary.Skybox && App.FastFlags.GetValue(GraphicsProfiles.SkyGray) == "True")
-            {
-                App.FastFlags.SetValue(GraphicsProfiles.SkyGray, null);
-                Frontend.ShowMessageBox("Gray sky was on, which hides skyboxes, so Ryven turned it off. You can turn it back on from the Graphics page.", MessageBoxImage.Information);
-            }
         }
 
         /// <summary>
@@ -481,10 +476,9 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Name = Path.GetFileNameWithoutExtension(dialog.FileName),
                 FastFlags = new(App.FastFlags.Prop.ToDictionary(x => x.Key, x => x.Value.ToString()!)),
                 // imported pictures only exist on this PC, so they're left out of shared configs
-                Cursor = Cursors.FirstOrDefault(x => x.IsSelected && x.Id != RyvenLibrary.CustomId)?.Id,
-                ShiftLockCursor = ShiftLockCursors.FirstOrDefault(x => x.IsSelected && x.Id != RyvenLibrary.CustomId)?.Id,
-                Font = Fonts.FirstOrDefault(x => x.IsSelected && x.Id != RyvenLibrary.CustomId)?.Id,
-                Skybox = Skyboxes.FirstOrDefault(x => x.IsSelected)?.Id
+                Cursor = Cursors.FirstOrDefault(x => x.IsSelected && !RyvenLibrary.IsLocal(x.Id))?.Id,
+                ShiftLockCursor = ShiftLockCursors.FirstOrDefault(x => x.IsSelected && !RyvenLibrary.IsLocal(x.Id))?.Id,
+                Font = Fonts.FirstOrDefault(x => x.IsSelected && !RyvenLibrary.IsLocal(x.Id))?.Id,
             };
 
             try
@@ -524,17 +518,15 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 return;
             }
 
-            var cursor = Cursors.FirstOrDefault(x => x.Id == config.Cursor && x.Id != RyvenLibrary.CustomId);
-            var font = Fonts.FirstOrDefault(x => x.Id == config.Font && x.Id != RyvenLibrary.CustomId);
-            var shiftLock = ShiftLockCursors.FirstOrDefault(x => x.Id == config.ShiftLockCursor && x.Id != RyvenLibrary.CustomId);
-            var skybox = Skyboxes.FirstOrDefault(x => x.Id == config.Skybox);
+            var cursor = Cursors.FirstOrDefault(x => x.Id == config.Cursor && !RyvenLibrary.IsLocal(x.Id));
+            var font = Fonts.FirstOrDefault(x => x.Id == config.Font && !RyvenLibrary.IsLocal(x.Id));
+            var shiftLock = ShiftLockCursors.FirstOrDefault(x => x.Id == config.ShiftLockCursor && !RyvenLibrary.IsLocal(x.Id));
 
             string summary = $"Load \"{config.Name}\"?\n\n"
                 + $"Fast Flags: {config.FastFlags.Count} (yours with the same name get replaced)\n"
                 + $"Cursor: {cursor?.Name ?? "none"}\n"
                 + $"Shift lock cursor: {shiftLock?.Name ?? "none"}\n"
                 + $"Font: {font?.Name ?? "none"}\n"
-                + $"Skybox: {skybox?.Name ?? "none"}\n"
                 + "\n"
                 + "Click Save afterwards to apply it.";
 
@@ -556,9 +548,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             if (shiftLock is not null && !shiftLock.IsSelected)
                 await shiftLock.ToggleCommand.ExecuteAsync(null);
-
-            if (skybox is not null && !skybox.IsSelected)
-                await skybox.ToggleCommand.ExecuteAsync(null);
         }
 
         private async Task<bool> Download(LibraryItemViewModel item, Func<Task> download)

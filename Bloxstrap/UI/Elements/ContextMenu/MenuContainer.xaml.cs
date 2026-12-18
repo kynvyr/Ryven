@@ -73,7 +73,7 @@ namespace Bloxstrap.UI.Elements.ContextMenu
                 if (_activityWatcher.Data.ServerType == ServerType.Public)
                     InviteDeeplinkMenuItem.Visibility = Visibility.Visible;
 
-                ServerDetailsMenuItem.Visibility = Visibility.Visible;
+                BrowseServers.Visibility = ServerDetailsMenuItem.Visibility = Visibility.Visible;
             });
         }
 
@@ -81,7 +81,7 @@ namespace Bloxstrap.UI.Elements.ContextMenu
         {
             Dispatcher.Invoke(() => {
                 InviteDeeplinkMenuItem.Visibility = Visibility.Collapsed;
-                ServerDetailsMenuItem.Visibility = Visibility.Collapsed;
+                BrowseServers.Visibility = ServerDetailsMenuItem.Visibility = Visibility.Collapsed;
 
                 _serverInformationWindow?.Close();
             });
@@ -104,7 +104,17 @@ namespace Bloxstrap.UI.Elements.ContextMenu
 
         private void RichPresenceMenuItem_Click(object sender, RoutedEventArgs e) => _watcher.RichPresence?.SetVisibility(((MenuItem)sender).IsChecked);
 
-        private void InviteDeeplinkMenuItem_Click(object sender, RoutedEventArgs e) => Clipboard.SetDataObject(_activityWatcher?.Data.GetInviteDeeplink());
+        private void InviteDeeplinkMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (_activityWatcher?.Data.GetInviteDeeplink() is string link)
+                Clipboard.SetDataObject(link);
+        }
+
+        private void BrowseServers_Click(object sender, RoutedEventArgs e)
+        {
+            if (_activityWatcher?.Data.PlaceId is long place && place > 0)
+                new Bloxstrap.UI.Elements.Dialogs.ServerBrowserDialog(place).ShowDialog();
+        }
 
         private void ServerDetailsMenuItem_Click(object sender, RoutedEventArgs e) => ShowServerInformationWindow();
 

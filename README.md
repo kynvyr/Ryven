@@ -17,26 +17,31 @@
 
 ## Features
 
+- **Home** opens Player, Studio and the server browser. Save graphics presets and link a game URL or place ID to start it with your preferred setup.
+- **Game shortcuts** apply to online Player launches with a matching place ID. Graphics overrides require Fast Flag management. In-game teleports and opaque share links do not switch presets.
+- **Cursor editor** keeps named local imports with color, size, click point and pixel-art controls. Local images stay out of shared configurations.
+- **Recovery** keeps the previous changed settings and client flags in the Backups folder.
+
 - **Engine settings:** tune Roblox's graphics and rendering options, or edit Fast Flags directly with the built-in editor.
 - **Mods:** custom fonts, mouse cursors, emoji style, the classic character sounds and avatar editor, or drop in your own files.
 - **Discord Rich Presence:** show the game you're playing on your Discord profile and let friends join you.
 - **Server location:** see which region the server you joined is in.
 - **Game history:** quickly rejoin games and servers you've played recently.
 - **Custom launch screens:** pick a launch window style and icon, or build your own theme with the editor.
-- **Diagnostics:** detailed logs you can export when something goes wrong.
+- **Diagnostics** checks the player executable, saved settings, game shortcuts and storage. Repair reinstalls Player after confirmation.
 
 ## Download
 
 Grab the latest `Ryven-vX.Y.Z.exe` from the [releases page](https://github.com/soax-labs/Ryven/releases/latest) and run it. The installer walks you through the rest.
 
 - Ryven installs to `%LocalAppData%\Ryven` and doesn't touch an existing Bloxstrap or Corestrap install.
-- Releases aren't code-signed yet, so Windows SmartScreen may warn you the first time. Click **More info → Run anyway**.
-- Ryven needs the [.NET 6 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/6.0). Windows will offer to install it if it's missing.
+- Releases are unsigned. Verify the download against the SHA-256 hash on GitHub before running it.
+- Ryven 1.9 includes the .NET 10 runtime for Windows x64. Framework-dependent developer builds require the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 - Only download Ryven from this repository's releases.
 
 ## Building from source
 
-Requires Windows and the [.NET 6 SDK](https://dotnet.microsoft.com/download/dotnet/6.0).
+Requires Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```
 git config --global core.longpaths true
@@ -45,7 +50,7 @@ cd Ryven
 dotnet build
 ```
 
-The build output is `Bloxstrap\bin\Debug\net6.0-windows\Ryven.exe`. Tagging a commit `vX.Y.Z` and pushing it makes GitHub Actions build a draft release.
+The build output is `Bloxstrap\bin\Debug\net10.0-windows\Ryven.exe`. Tagging a commit `vX.Y.Z` and pushing it makes GitHub Actions build a draft release.
 
 ## Is Ryven safe to use?
 

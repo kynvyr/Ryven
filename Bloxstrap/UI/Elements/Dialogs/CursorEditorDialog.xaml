@@ -1,0 +1,92 @@
+<base:WpfUiWindow x:Class="Bloxstrap.UI.Elements.Dialogs.CursorEditorDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:base="clr-namespace:Bloxstrap.UI.Elements.Base"
+    Title="Custom cursor" Width="506" MinWidth="448" Height="618" MinHeight="340"
+    Background="{ui:ThemeResource ApplicationBackgroundBrush}"
+    ExtendsContentIntoTitleBar="True" WindowStartupLocation="CenterOwner">
+    <DockPanel Background="{DynamicResource RyvenWindowBackgroundBrush}">
+        <ui:TitleBar DockPanel.Dock="Top" Title="Custom cursor" Padding="8" ShowMinimize="False" ShowMaximize="False" CanMaximize="False" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,8,20,16">
+            <ui:Button Content="Cancel" IsCancel="True" Margin="0,0,10,0"/>
+            <ui:Button Content="Use cursor" Appearance="Primary" IsDefault="True" Click="Accept"/>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,6,20,8">
+                <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Guide" TextWrapping="Wrap" Margin="0,5,0,14"/>
+                <ui:TextBox x:Name="CursorTitle" MaxLength="40" Margin="0,0,0,12" AutomationProperties.Name="Cursor name" PlaceholderText="Name your cursor" />
+                <Grid Height="178">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="178"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="#272435" CornerRadius="12">
+                        <Grid x:Name="Editor" Background="Transparent" Cursor="Cross" Focusable="True"
+                              AutomationProperties.Name="Click point. Use arrow keys to move it."
+                              MouseLeftButtonDown="PickPoint" KeyDown="MovePoint">
+                            <Image x:Name="Picture" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Canvas IsHitTestVisible="False">
+                                <Grid x:Name="Marker" Width="14" Height="14">
+                                    <Ellipse Stroke="Black" StrokeThickness="4"/>
+                                    <Ellipse Stroke="White" StrokeThickness="2"/>
+                                    <Ellipse Fill="#CC84FF" Width="4" Height="4"/>
+                                </Grid>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Column="1" Margin="14,0,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Preview" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <UniformGrid Grid.Row="1" Columns="2">
+                            <Border Background="#0F0D18" CornerRadius="9,0,0,9">
+                                <Image x:Name="Dark" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                            </Border>
+                            <Border Background="#F6F5FB" CornerRadius="0,9,9,0">
+                                <Image x:Name="Light" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                            </Border>
+                        </UniformGrid>
+                        <UniformGrid x:Name="Presets" Grid.Row="2" Columns="2" Margin="0,10,0,0">
+                            <ui:Button Content="Top left" HorizontalAlignment="Stretch" Click="Tip" Margin="0,0,4,0"/>
+                            <ui:Button Content="Center" HorizontalAlignment="Stretch" Click="Center" Margin="4,0,0,0"/>
+                        </UniformGrid>
+                    </Grid>
+                </Grid>
+                <StackPanel x:Name="Timeline" Visibility="Collapsed" Margin="0,14,0,0">
+                    <DockPanel>
+                        <ui:Button x:Name="Playback" Content="Play" Width="80" Click="TogglePlayback"/>
+                        <TextBlock DockPanel.Dock="Right" x:Name="Counter" VerticalAlignment="Center"/>
+                        <Slider x:Name="FrameSlider" Margin="12,0" Minimum="0" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="GIF frame" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Text="Pause or drag to choose a frame. Roblox uses the selected frame as a still cursor." TextWrapping="Wrap" Margin="0,6,0,0"/>
+                </StackPanel>
+                <DockPanel Margin="0,14,0,3">
+                    <TextBlock x:Name="Dimensions" DockPanel.Dock="Right"/>
+                    <TextBlock Text="Cursor size" FontWeight="SemiBold"/>
+                </DockPanel>
+                <Slider x:Name="Side" Minimum="4" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                        AutomationProperties.Name="Cursor size in pixels"/>
+                <DockPanel Margin="0,10,0,0">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,14,0" Text="Color" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="Tint" SelectedIndex="0" AutomationProperties.Name="Cursor color">
+                        <ComboBoxItem Content="Original"/>
+                        <ComboBoxItem Content="Ryven purple" Tag="A96AFF"/>
+                        <ComboBoxItem Content="White" Tag="FFFFFF"/>
+                        <ComboBoxItem Content="Black" Tag="000000"/>
+                        <ComboBoxItem Content="Cyan" Tag="20F6FF"/>
+                        <ComboBoxItem Content="Lime" Tag="93FF34"/>
+                        <ComboBoxItem Content="Pink" Tag="FF65B9"/>
+                        <ComboBoxItem Content="Orange" Tag="FF9933"/>
+                    </ComboBox>
+                </DockPanel>
+                <CheckBox x:Name="Sharp" Content="Keep pixel art sharp" Margin="0,6,0,0"/>
+                <TextBlock Text="Added to Imported on this PC. Identical images reuse the existing cursor. Save settings to apply." TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</base:WpfUiWindow>

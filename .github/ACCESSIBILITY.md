@@ -11,7 +11,7 @@ We want everyone who plays Roblox on Windows to be able to use Ryven.
 
 ## Known limitations
 
-- Some Library previews (cursors, fonts, skyboxes) are images and don't have full text descriptions yet.
+- Some Library previews (cursors, fonts) are images and don't have full text descriptions yet.
 - Custom launcher themes can choose low-contrast colors. The default themes don't.
 - The launch screen animation always plays briefly when Ryven opens. Clicking skips it.
 

@@ -52,64 +52,64 @@ namespace Bloxstrap.Utility
 
         private static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "GlobalBasicSettings_13.xml");
 
-        public static void Apply()
+        public static void Apply(int? gameCap = null)
         {
-            const string LOG_IDENT = "RobloxFramerate::Apply";
+            try
+            {
+                ApplyTo(SettingsPath, Path.Combine(Paths.Base, "Backups", "PreviousFPS.txt"),
+                    App.Settings.Prop.FramerateCap, gameCap);
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("RobloxFramerate::Apply", ex);
+            }
+        }
 
-            int cap = App.Settings.Prop.FramerateCap;
-
-            if (cap <= 0)
+        internal static void ApplyTo(string path, string previous, int globalCap, int? gameCap)
+        {
+            int cap = gameCap ?? globalCap;
+            bool pending = File.Exists(previous);
+            if ((cap <= 0 && !pending) || !File.Exists(path))
                 return;
 
             if (cap == NoLimit)
                 cap = GetMaxRefreshRate();
 
-            // Roblox writes this file on its first run; with no file there's nothing to change yet
-            if (!File.Exists(SettingsPath))
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Roblox settings file doesn't exist yet, skipping");
+            var doc = XDocument.Load(path, LoadOptions.PreserveWhitespace);
+            var properties = doc.Root?.Elements("Item")
+                .FirstOrDefault(x => (string?)x.Attribute("class") == "UserGameSettings")?.Element("Properties");
+            if (properties == null)
                 return;
-            }
 
+            var element = properties.Elements("int").FirstOrDefault(x => (string?)x.Attribute("name") == "FramerateCap");
+            bool temporary = gameCap > 0 && globalCap == 0;
+            if (temporary && !pending)
+                AtomicJson.Write(previous, element?.Value ?? "absent", null);
+
+            string value = cap > 0 ? cap.ToString() : File.ReadAllText(previous);
+            if (value == "absent")
+                element?.Remove();
+            else if (!int.TryParse(value, out _))
+                return;
+            else if (element == null)
+                properties.Add(new XElement("int", new XAttribute("name", "FramerateCap"), value));
+            else
+                element.Value = value;
+
+            var attributes = File.GetAttributes(path);
             try
             {
-                var doc = XDocument.Load(SettingsPath, LoadOptions.PreserveWhitespace);
-
-                var properties = doc.Root?
-                    .Elements("Item").FirstOrDefault(x => (string?)x.Attribute("class") == "UserGameSettings")?
-                    .Element("Properties");
-
-                if (properties is null)
-                {
-                    App.Logger.WriteLine(LOG_IDENT, "UserGameSettings not found, skipping");
-                    return;
-                }
-
-                var element = properties.Elements("int").FirstOrDefault(x => (string?)x.Attribute("name") == "FramerateCap");
-
-                if (element is null)
-                    properties.Add(new XElement("int", new XAttribute("name", "FramerateCap"), cap));
-                else
-                    element.Value = cap.ToString();
-
-                // some FPS guides tell people to make this file read-only, which would block the write
-                var attributes = File.GetAttributes(SettingsPath);
-
                 if (attributes.HasFlag(FileAttributes.ReadOnly))
-                    File.SetAttributes(SettingsPath, attributes & ~FileAttributes.ReadOnly);
-
-                // Roblox's file has no XML declaration, so write the root element as-is
-                File.WriteAllText(SettingsPath, doc.Root!.ToString(SaveOptions.DisableFormatting));
-
-                File.SetAttributes(SettingsPath, attributes);
-
-                App.Logger.WriteLine(LOG_IDENT, $"Set FramerateCap to {cap}");
+                    File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+                AtomicJson.Write(path, doc.Root!.ToString(SaveOptions.DisableFormatting), null);
             }
-            catch (Exception ex)
+            finally
             {
-                // never block a launch over this
-                App.Logger.WriteException(LOG_IDENT, ex);
+                File.SetAttributes(path, attributes);
             }
+
+            if (!temporary && pending)
+                File.Delete(previous);
         }
     }
 }

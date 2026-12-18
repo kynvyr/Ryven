@@ -13,9 +13,28 @@ namespace Bloxstrap.UI.Elements.Base
     {
         private readonly IThemeService _themeService = new ThemeService();
 
+        internal static readonly string[] Typefaces = { "System default", "Segoe UI Variable", "Calibri", "Verdana", "Trebuchet MS" };
+
+        internal void ApplyTypeface()
+        {
+            int index = App.Settings.Prop.InterfaceFont;
+            if (index <= 0 || index >= Typefaces.Length)
+                ClearValue(FontFamilyProperty);
+            else
+                FontFamily = new System.Windows.Media.FontFamily(Typefaces[index]);
+        }
+
         public WpfUiWindow()
         {
             ApplyTheme();
+            ApplyTypeface();
+            Loaded += (_, _) =>
+            {
+                if (Content is UIElement root)
+                    Bloxstrap.UI.Utility.Motion.Reveal(root);
+            };
+            AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
+                new RoutedEventHandler(Bloxstrap.UI.Utility.Motion.Press), true);
         }
 
         public void ApplyTheme()

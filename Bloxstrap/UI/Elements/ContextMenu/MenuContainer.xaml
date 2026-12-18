@@ -61,6 +61,7 @@
                     </Grid>
                 </MenuItem.Header>
             </MenuItem>
+            <MenuItem x:Name="BrowseServers" Visibility="Collapsed" Click="BrowseServers_Click" Header="Find another server"/>
             <MenuItem x:Name="GameHistoryMenuItem" Click="JoinLastServerMenuItem_Click" Visibility="Collapsed">
                 <MenuItem.Header>
                     <Grid>

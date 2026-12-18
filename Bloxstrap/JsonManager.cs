@@ -25,6 +25,44 @@
 
         public bool IsSaved => File.Exists(FileLocation);
 
+        // Keep backups outside Modifications so Roblox never receives them.
+        internal string? PreviousFile => typeof(T) == typeof(Settings) || this is FastFlagManager
+            ? Path.Combine(Paths.Base, "Backups", FileName)
+            : null;
+
+        private bool RecoverPrevious(bool notify)
+        {
+            string? previous = PreviousFile;
+            if (previous == null || !File.Exists(previous))
+                return false;
+
+            try
+            {
+                string contents = File.ReadAllText(previous);
+                var restored = JsonSerializer.Deserialize<T>(contents);
+                if (restored == null)
+                    return false;
+
+                // Preserve the damaged file separately and never rotate it into the good backup.
+                if (File.Exists(FileLocation))
+                    File.Copy(FileLocation, previous + ".damaged", true);
+                AtomicJson.Write(FileLocation, contents, null);
+                _prop = restored;
+                Loaded = true;
+                LastFileHash = MD5Hash.FromString(contents);
+                App.Logger.WriteLine(LOG_IDENT_CLASS, $"Recovered {FileName} from its previous save.");
+                if (notify)
+                    Frontend.ShowMessageBox($"Ryven recovered {FileName} from your previous save. Check your settings before continuing.",
+                        System.Windows.MessageBoxImage.Information);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                App.Logger.WriteException(LOG_IDENT_CLASS, ex);
+                return false;
+            }
+        }
+
         public virtual string LOG_IDENT_CLASS => $"JsonManager<{ClassName}>";
 
         public JsonManager(string? className = null)
@@ -32,8 +70,11 @@
             ClassName = string.IsNullOrEmpty(className) ? typeof(T).Name : className;
         }
 
+        private bool _readFailed;
+
         public virtual bool Load(bool alertFailure = true)
         {
+            _readFailed = false;
             string LOG_IDENT = $"{LOG_IDENT_CLASS}::Load";
 
             App.Logger.WriteLine(LOG_IDENT, $"Loading from {FileLocation}...");
@@ -70,6 +111,11 @@
                 App.Logger.WriteLine(LOG_IDENT, "Failed to load!");
                 App.Logger.WriteException(LOG_IDENT, ex);
 
+                // Never overwrite an unreadable file with defaults during shutdown.
+                _readFailed = ex is IOException or UnauthorizedAccessException;
+                if ((ex is JsonException or ArgumentNullException) && RecoverPrevious(alertFailure))
+                    return true;
+
                 if (alertFailure)
                 {
                     string message = "";
@@ -95,11 +141,14 @@
                 }
 
                 Loaded = true;
-                Save();
+                if (!_readFailed && PreviousFile == null)
+                    Save();
 
                 return false;
             }
         }
+
+        public bool LastSaveSucceeded { get; private set; }
 
         public virtual void Save()
         {
@@ -107,13 +156,22 @@
             
             App.Logger.WriteLine(LOG_IDENT, $"Saving to {FileLocation}...");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(FileLocation)!);
-
+            LastSaveSucceeded = false;
+            if (_readFailed)
+            {
+                Frontend.ShowMessageBox($"Ryven couldn't read {FileName}. Close any program using it and restart Ryven before saving.",
+                    System.Windows.MessageBoxImage.Warning);
+                return;
+            }
             try
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(FileLocation)!);
                 string contents = JsonSerializer.Serialize(Prop, new JsonSerializerOptions { WriteIndented = true });
 
-                File.WriteAllText(FileLocation, contents);
+                if (PreviousFile is string previous)
+                    AtomicJson.Write(FileLocation, contents, previous);
+                else
+                    File.WriteAllText(FileLocation, contents);
 
                 LastFileHash = MD5Hash.FromString(contents);
             }
@@ -128,6 +186,7 @@
                 return;
             }
 
+            LastSaveSucceeded = true;
             App.Logger.WriteLine(LOG_IDENT, "Save complete!");
         }
 

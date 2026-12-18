@@ -209,6 +209,11 @@ namespace Bloxstrap
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            // A design or test host can load the WPF resources and pump its own dispatcher.
+            // Only the standalone executable owns installation, registry and launch operations.
+            if (Assembly.GetEntryAssembly() != typeof(App).Assembly)
+                return;
+
             const string LOG_IDENT = "App::OnStartup";
 
             Locale.Initialize();
@@ -255,11 +260,26 @@ namespace Bloxstrap
             LaunchSettings = new LaunchSettings(e.Args);
 
             // installation check begins here
-            using var uninstallKey = Registry.CurrentUser.OpenSubKey(UninstallKey);
+            string? registeredLocation;
+            try
+            {
+                using var uninstallKey = Registry.CurrentUser.OpenSubKey(UninstallKey, writable: false);
+                registeredLocation = uninstallKey?.GetValue("InstallLocation") as string;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            {
+                // A failed lookup is different from a missing key. Never trigger installation here.
+                Logger.WriteException(LOG_IDENT, ex);
+                if (!LaunchSettings.QuietFlag.Active)
+                    MessageBox.Show("Windows blocked access to Ryven’s installation information. Open Ryven.exe directly from your Windows account. No installation changes were made.",
+                        ProjectName, MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown((int)ErrorCode.ERROR_ACCESS_DENIED);
+                return;
+            }
             string? installLocation = null;
             bool fixInstallLocation = false;
             
-            if (uninstallKey?.GetValue("InstallLocation") is string value)
+            if (registeredLocation is string value)
             {
                 if (Directory.Exists(value))
                 {

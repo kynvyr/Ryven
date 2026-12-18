@@ -61,6 +61,7 @@ namespace Bloxstrap.UI.Elements.Bootstrapper
             {
                 _viewModel.ProgressMaximum = value;
                 _viewModel.OnPropertyChanged(nameof(_viewModel.ProgressMaximum));
+                _viewModel.OnPropertyChanged(nameof(_viewModel.ProgressText));
             }
         }
 

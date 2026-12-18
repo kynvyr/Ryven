@@ -157,10 +157,17 @@ namespace Bloxstrap
         {
             // convert all flag values to strings before saving
 
-            foreach (var pair in Prop)
-                Prop[pair.Key] = pair.Value.ToString()!;
+            foreach (var pair in Prop.ToArray())
+            {
+                if (pair.Value == null)
+                    Prop.Remove(pair.Key);
+                else
+                    Prop[pair.Key] = pair.Value.ToString()!;
+            }
 
             base.Save();
+            if (!LastSaveSucceeded)
+                return;
 
             // clone the dictionary
             OriginalProp = new(Prop);
